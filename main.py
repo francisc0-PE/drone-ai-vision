@@ -129,34 +129,36 @@ def main() -> int:
         with ThreadPoolExecutor(max_workers=cfg.NUM_HILOS) as pool:
             duracion_frame = 1.0 / cfg.FPS_MAXIMOS
             tiempo_previo = time.time()
+            frame_count = 0
+            # Últimas detecciones auxiliares: se redibujan en los fotogramas de descanso
+            gorras, armamento = [], []
             while True:
                 inicio_frame = time.time()
                 ok, frame = captura.read()
                 if not ok:  # Fin del video
                     break
 
-                # Los tres motores reciben el frame limpio (aún sin dibujos)
+                # Postura/tracking corre en cada fotograma; los auxiliares solo cada N
                 f_postura = pool.submit(vision.detectar_postura, modelo_postura, frame)
+                inferir_aux = frame_count % cfg.SALTO_FOTOGRAMAS == 0
                 f_gorras = (pool.submit(vision.detectar_gorras, modelo_gorras, frame)
-                            if modelo_gorras is not None else None)
+                            if inferir_aux and modelo_gorras is not None else None)
                 f_armamento = (pool.submit(vision.detectar_armamento, modelo_armamento, frame)
-                               if modelo_armamento is not None else None)
+                               if inferir_aux and modelo_armamento is not None else None)
 
                 # .result() espera a cada hilo y propaga sus excepciones al hilo principal
                 resultado_pose = f_postura.result()
-                resultado_gorras = f_gorras.result() if f_gorras else None
-                resultado_armamento = f_armamento.result() if f_armamento else None
-
                 ids = vision.ids_personas(resultado_pose)
                 posturas = vision.evaluar_posturas(resultado_pose)
 
-                # Primero se actualiza la memoria de amenazas; luego se dibuja con el estado ya al día
-                gorras = (procesar_gorras(resultado_gorras, modelo_gorras.names,
-                                          resultado_pose, ids)
-                          if resultado_gorras is not None else [])
-                armamento = (procesar_armamento(resultado_armamento, modelo_armamento.names,
-                                                resultado_pose, ids)
-                             if resultado_armamento is not None else [])
+                # La evidencia se acumula solo con inferencia nueva (reutilizar cajas no la infla)
+                if f_gorras:
+                    gorras = procesar_gorras(f_gorras.result(), modelo_gorras.names,
+                                             resultado_pose, ids)
+                if f_armamento:
+                    armamento = procesar_armamento(f_armamento.result(), modelo_armamento.names,
+                                                   resultado_pose, ids)
+                frame_count += 1
 
                 frame = interfaz.dibujar_gorras(frame, gorras)
                 frame = interfaz.dibujar_armamento(frame, armamento)

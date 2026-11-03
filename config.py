@@ -7,14 +7,15 @@ importan desde aquí, de modo que ajustar el comportamiento no exige tocar códi
 """
 
 # ------------------------------------------------------------------ Video
-RUTA_VIDEO = "videos/armas/SWAT.mp4"
+RUTA_VIDEO = "videos/armas/robo.mp4"
 RUTA_VIDEO_RESPALDO = "test.mp4"  # Se usa si RUTA_VIDEO no existe (p. ej. subcarpeta vacía)
 CARPETAS_VIDEO = ("videos/multitud", "videos/peleas", "videos/armas")
 NOMBRE_VENTANA = "Vigilancia Dron - YOLO (q para salir)"
 
 # ------------------------------------------------------------------ Hardware / rendimiento
 DISPOSITIVO = 0              # GPU NVIDIA #0; usar "cpu" para forzar CPU
-TAMANO_IMAGEN = 640          # Resolución de inferencia; bajarla (p. ej. 480) aumenta los FPS
+TAMANO_IMAGEN = 640          # imgsz de inferencia en .track(); 512 para ganar más velocidad
+SALTO_FOTOGRAMAS = 2         # Modelos auxiliares (gorras, armamento) corren cada N fotogramas
 FPS_MAXIMOS = 60             # Tope de procesamiento (objetivo: 720p a 60 FPS)
 NUM_HILOS = 3                # Un hilo por motor: Postura, Gorras, Armamento
 DEPURAR_CLASES = True        # Imprime en terminal el nombre de clase de cada detección de armamento
@@ -25,8 +26,8 @@ MODELO_GORRAS = "modelos/gorras.pt"       # Opcional: si falta, se desactiva
 MODELO_ARMAMENTO = "modelos/cuchillos.pt"  # Opcional: detecta armas de fuego Y armas blancas
 
 UMBRAL_CONFIANZA_POSTURA = 0.35
-UMBRAL_CONFIANZA_GORRAS = 0.25
-UMBRAL_CONFIANZA_ARMAMENTO = 0.25  # Bajo a propósito: captura armas parcialmente ocultas
+UMBRAL_CONFIANZA_GORRAS = 0.30
+UMBRAL_CONFIANZA_ARMAMENTO = 0.30  # Bajo a propósito: captura armas parcialmente ocultas
 UMBRAL_KEYPOINT = 0.5              # Confianza mínima para usar/dibujar un keypoint
 
 # ------------------------------------------------------------------ Clases (en minúsculas, sin solaparse)
