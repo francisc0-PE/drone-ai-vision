@@ -144,7 +144,7 @@ def procesar_armamento(resultado_armamento, nombres: dict, resultado_pose, ids: 
         confianza = float(caja.conf[0])
         xyxy = tuple(map(int, caja.xyxy[0].tolist()))
         id_track = int(caja.id[0]) if caja.id is not None else None
-
+        estado.notificar_arma_en_escena()  # Mantiene viva la alerta global, tenga dueño o no
         # El dueño se decide en cada detección por cercanía de muñecas, sin depender del ID
         # del arma (que el tracker pierde con la oclusión de un forcejeo)
         portador = encontrar_portador_munecas(xyxy, resultado_pose)

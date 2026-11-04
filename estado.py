@@ -26,7 +26,10 @@ _ultima_evidencia = {
 }
 _ronda = 0
 
-# Última ronda con señal del objeto que sostiene cada estado: {(id_persona, estado): ronda}
+# Memoria global de detecciones críticas, independiente del ID del tracker
+alerta_global_activa = False
+_ronda_ultima_arma = [0]   # Última ronda con cualquier arma en escena
+_portando = {}             # {id_persona: (estado_por_arma, ronda)}: quién sostiene un arma ahora con señal del objeto que sostiene cada estado: {(id_persona, estado): ronda}
 _ultima_senal = {}
 _ACUMULADOR_DE_ESTADO = {
     cfg.ESTADO_ARMA_FUEGO: acumuladores_arma_fuego,
@@ -60,9 +63,14 @@ def avanzar_ronda() -> None:
     - El resto de evidencia pierde DECAIMIENTO_EVIDENCIA por ronda tras RONDAS_GRACIA_EVIDENCIA
       sin nuevas detecciones; SOSPECHOSO se degrada tras RONDAS_AMNISTIA.
     """
-    global _ronda
+    global _ronda, alerta_global_activa
     _ronda += 1
     _amnistia()
+    # Amnistía global lenta: sin ningún arma en escena durante RONDAS_AMNISTIA_GLOBAL, se apaga
+    if alerta_global_activa and _ronda - _ronda_ultima_arma[0] > cfg.RONDAS_AMNISTIA_GLOBAL:
+        alerta_global_activa = False
+    for id_persona in [i for i, (_, r) in _portando.items() if _ronda - r > 1]:
+        del _portando[id_persona]   # Ya no sostiene el arma: libera memoria
     for acumulador in (acumuladores_arma_fuego, acumuladores_cuchillo, acumuladores_gorra):
         vistas = _ultima_evidencia[id(acumulador)]
         for id_persona in list(acumulador):
@@ -84,9 +92,18 @@ def _acumular(acumulador: dict, id_persona: int, confianza: float) -> float:
 
 def _escalar(id_persona: int, nuevo_estado: str) -> None:
     """Aplica el nuevo estado solo si supera en prioridad al actual."""
+    global alerta_global_activa
     actual = amenazas_activas.get(id_persona)
     if cfg.PRIORIDAD_ESTADOS[nuevo_estado] > cfg.PRIORIDAD_ESTADOS.get(actual, 0):
         amenazas_activas[id_persona] = nuevo_estado
+    if nuevo_estado in ESTADOS_PERMANENTES:
+        alerta_global_activa = True   # Independiente del ID: sobrevive a cortes de cámara
+        _ronda_ultima_arma[0] = _ronda
+
+
+def notificar_arma_en_escena() -> None:
+    """Llamar por cada arma detectada (tenga dueño o no): mantiene viva la alerta global."""
+    _ronda_ultima_arma[0] = _ronda
 
 
 def _registrar(acumulador: dict, estado_objetivo: str, umbral: float,
@@ -95,6 +112,8 @@ def _registrar(acumulador: dict, estado_objetivo: str, umbral: float,
     # La señal se anota con cada detección, incluso si el estado ya está confirmado:
     # mientras el objeto siga visible en sus manos, la amnistía no corre.
     _ultima_senal[(id_persona, estado_objetivo)] = _ronda
+    if estado_objetivo in ESTADOS_PERMANENTES:
+        _portando[id_persona] = (estado_objetivo, _ronda)   # Sostiene un arma ahora mismo
     if incremento_fijo is not None:
         # Incremento fijo, independiente de la confianza de YOLO, y como máximo una vez por
         # persona y ronda: detecciones duplicadas del mismo arma no aceleran la confirmación.
@@ -126,13 +145,23 @@ def registrar_gorra(id_persona: int, confianza: float) -> None:
 
 
 def estado_de(id_persona):
-    """Estado vigente de la persona, o None (también si el ID aún no existe)."""
-    return amenazas_activas.get(id_persona)
+    """Estado vigente de la persona, o None (también si el ID aún no existe).
+
+    Fallback visual: si la alerta global está activa y esta persona sostiene un arma ahora
+    mismo (asociación por muñecas) pero su acumulador aún no confirma (ID nuevo tras un corte
+    de cámara), hereda el estado de su arma. No se guarda: es solo presentación.
+    """
+    propio = amenazas_activas.get(id_persona)
+    if alerta_global_activa and id_persona in _portando:
+        estado_arma, ronda = _portando[id_persona]
+        if _ronda - ronda <= 1 and cfg.PRIORIDAD_ESTADOS[estado_arma] > cfg.PRIORIDAD_ESTADOS.get(propio, 0):
+            return estado_arma
+    return propio
 
 
 def barras_sospecha(id_persona) -> list:
     """Barras [(tipo, valor)] aún pendientes: las que ya no pueden escalar el estado se ocultan."""
-    estado = amenazas_activas.get(id_persona)
+    estado = estado_de(id_persona)
     barras = []
     if estado != cfg.ESTADO_ARMA_FUEGO and id_persona in acumuladores_arma_fuego:
         barras.append(("arma", acumuladores_arma_fuego[id_persona]))

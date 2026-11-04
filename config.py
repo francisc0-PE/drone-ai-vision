@@ -67,6 +67,7 @@ INCREMENTO_FIJO_ARMA_BLANCA = 0.15
 # Gorras: se suma max(confianza, piso)
 INCREMENTO_MIN_GORRA = 0.25
 RONDAS_AMNISTIA = 12            # Rondas sin señal del objeto antes de degradar un estado confirmado
+RONDAS_AMNISTIA_GLOBAL = 100    # Rondas sin NINGÚN arma en escena antes de apagar la alerta global
 DISTANCIA_MAX_MUNECA_ARMA = 0.12  # Máx. distancia muñeca-arma, en alturas de persona (0.12 ≈ 12 % de su altura)
 
 # ------------------------------------------------------------------ Estados (matriz de riesgo)
