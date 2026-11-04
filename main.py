@@ -57,19 +57,60 @@ def abrir_video(ruta: str) -> cv2.VideoCapture:
 
 # ------------------------------------------------------------------ Cruce espacial
 def encontrar_portador(caja_objeto, resultado_personas):
-    """Índice de la persona cuya caja más se superpone con el objeto, o None si ninguna."""
+    """Índice de la ÚNICA persona dueña del objeto, o None si no toca a nadie.
+
+    Asociación exclusiva: se elige un solo ganador por objeto, ordenando candidatos por
+      1) mayor área de intersección con el objeto;
+      2) en empate, centro de la persona más cercano al centro del objeto.
+    Así, en un forcejeo con cajas solapadas, el arma no se reparte entre varias personas.
+    """
     ox1, oy1, ox2, oy2 = caja_objeto
-    mejor, mejor_area = None, 0.0
+    cx_obj, cy_obj = (ox1 + ox2) / 2, (oy1 + oy2) / 2
+    mejor, mejor_clave = None, None
     for i, (px1, py1, px2, py2) in enumerate(resultado_personas.boxes.xyxy.cpu().tolist()):
         ancho = min(ox2, px2) - max(ox1, px1)
         alto = min(oy2, py2) - max(oy1, py1)
-        if ancho > 0 and alto > 0 and ancho * alto > mejor_area:
-            mejor, mejor_area = i, ancho * alto
+        if ancho <= 0 or alto <= 0:
+            continue
+        distancia = (((px1 + px2) / 2 - cx_obj) ** 2 + ((py1 + py2) / 2 - cy_obj) ** 2) ** 0.5
+        clave = (-(ancho * alto), distancia)  # menor clave = mejor candidato
+        if mejor_clave is None or clave < mejor_clave:
+            mejor, mejor_clave = i, clave
+    return mejor
+
+
+def encontrar_portador_munecas(caja_arma, resultado_pose):
+    """Índice de la persona cuyas muñecas (9 y 10) están más cerca del arma, o None.
+
+    Distancia = de la muñeca al rectángulo del arma (0 si está dentro), normalizada por la
+    altura de la persona para que no dependa de la distancia al dron. Si la mejor muñeca
+    supera DISTANCIA_MAX_MUNECA_ARMA, el arma queda sin dueño. Solo se usan muñecas con
+    confianza >= UMBRAL_KEYPOINT. Un único ganador por arma: no hay contagio entre personas.
+    """
+    if resultado_pose.keypoints is None or resultado_pose.keypoints.xy.numel() == 0:
+        return None
+    ox1, oy1, ox2, oy2 = caja_arma
+    puntos = resultado_pose.keypoints.xy.cpu().numpy()        # (personas, 17, 2)
+    confianzas = resultado_pose.keypoints.conf.cpu().numpy()  # (personas, 17)
+    cajas = resultado_pose.boxes.xyxy.cpu().numpy()
+
+    mejor, mejor_dist = None, cfg.DISTANCIA_MAX_MUNECA_ARMA
+    for i, (pts, conf) in enumerate(zip(puntos, confianzas)):
+        altura = max(float(cajas[i][3] - cajas[i][1]), 1.0)
+        for m in cfg.MUNECAS:
+            if conf[m] < cfg.UMBRAL_KEYPOINT:
+                continue
+            x, y = pts[m]
+            dx = max(ox1 - x, 0.0, x - ox2)
+            dy = max(oy1 - y, 0.0, y - oy2)
+            distancia = ((dx * dx + dy * dy) ** 0.5) / altura
+            if distancia <= mejor_dist:
+                mejor, mejor_dist = i, distancia
     return mejor
 
 
 def _id_portador(xyxy, resultado_pose, ids):
-    """ID de tracking de la persona que porta el objeto, o None."""
+    """ID de tracking de la persona que porta el objeto (por solape de cajas), o None."""
     portador = encontrar_portador(xyxy, resultado_pose)
     return ids[portador] if portador is not None else None
 
@@ -102,13 +143,17 @@ def procesar_armamento(resultado_armamento, nombres: dict, resultado_pose, ids: 
             continue
         confianza = float(caja.conf[0])
         xyxy = tuple(map(int, caja.xyxy[0].tolist()))
-        id_persona = _id_portador(xyxy, resultado_pose, ids)
+        id_track = int(caja.id[0]) if caja.id is not None else None
+
+        # El dueño se decide en cada detección por cercanía de muñecas, sin depender del ID
+        # del arma (que el tracker pierde con la oclusión de un forcejeo)
+        portador = encontrar_portador_munecas(xyxy, resultado_pose)
+        id_persona = ids[portador] if portador is not None else None
         if id_persona is not None:
             if tipo == "fuego":
                 estado.registrar_arma_fuego(id_persona, confianza)
             else:
                 estado.registrar_cuchillo(id_persona, confianza)
-        id_track = int(caja.id[0]) if caja.id is not None else None
         detecciones.append((xyxy, nombre, confianza, tipo, id_track))
     return detecciones
 
@@ -152,6 +197,8 @@ def main() -> int:
                 posturas = vision.evaluar_posturas(resultado_pose)
 
                 # La evidencia se acumula solo con inferencia nueva (reutilizar cajas no la infla)
+                if inferir_aux:
+                    estado.avanzar_ronda()  # Decae la evidencia que dejó de recibirse
                 if f_gorras:
                     gorras = procesar_gorras(f_gorras.result(), modelo_gorras.names,
                                              resultado_pose, ids)

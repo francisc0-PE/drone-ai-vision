@@ -39,28 +39,29 @@ def cargar_modelos():
     )
 
 
-def _rastrear(modelo: YOLO, frame, umbral: float):
+def _rastrear(modelo: YOLO, frame, umbral: float, tamano: int):
     # track() con persist=True conserva los IDs entre frames y estabiliza las detecciones
     return modelo.track(
         frame,
         persist=True,
         conf=umbral,
-        imgsz=cfg.TAMANO_IMAGEN,
+        iou=cfg.UMBRAL_IOU,
+        imgsz=tamano,
         device=cfg.DISPOSITIVO,
         verbose=False,  # Evita imprimir por consola en cada frame (costoso)
     )[0]
 
 
 def detectar_postura(modelo: YOLO, frame):
-    return _rastrear(modelo, frame, cfg.UMBRAL_CONFIANZA_POSTURA)
+    return _rastrear(modelo, frame, cfg.UMBRAL_CONFIANZA_POSTURA, cfg.TAMANO_IMAGEN)
 
 
 def detectar_gorras(modelo: YOLO, frame):
-    return _rastrear(modelo, frame, cfg.UMBRAL_CONFIANZA_GORRAS)
+    return _rastrear(modelo, frame, cfg.UMBRAL_CONFIANZA_GORRAS, cfg.TAMANO_IMAGEN_AUX)
 
 
 def detectar_armamento(modelo: YOLO, frame):
-    return _rastrear(modelo, frame, cfg.UMBRAL_CONFIANZA_ARMAMENTO)
+    return _rastrear(modelo, frame, cfg.UMBRAL_CONFIANZA_ARMAMENTO, cfg.TAMANO_IMAGEN_AUX)
 
 
 def clasificar_armamento(nombre_clase: str):

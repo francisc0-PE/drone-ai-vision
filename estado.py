@@ -18,8 +18,66 @@ acumuladores_arma_fuego = {}   # {id_persona: suma de confianzas}
 acumuladores_cuchillo = {}
 acumuladores_gorra = {}
 
+# Ronda en que cada persona recibió evidencia por última vez (clave por acumulador)
+_ultima_evidencia = {
+    id(acumuladores_arma_fuego): {},
+    id(acumuladores_cuchillo): {},
+    id(acumuladores_gorra): {},
+}
+_ronda = 0
+
+# Última ronda con señal del objeto que sostiene cada estado: {(id_persona, estado): ronda}
+_ultima_senal = {}
+_ACUMULADOR_DE_ESTADO = {
+    cfg.ESTADO_ARMA_FUEGO: acumuladores_arma_fuego,
+    cfg.ESTADO_ARMA_BLANCA: acumuladores_cuchillo,
+    cfg.ESTADO_SOSPECHOSO: acumuladores_gorra,
+}
+
+# Estados rojos/azules confirmados por arma: permanentes, nunca se degradan ni se borran.
+# SOSPECHOSO (gorra) no está aquí: sigue sujeto a amnistía por ser un indicio débil.
+ESTADOS_PERMANENTES = frozenset({cfg.ESTADO_ARMA_FUEGO, cfg.ESTADO_ARMA_BLANCA})
+
+
+def _amnistia() -> None:
+    """Degrada estados NO permanentes (SOSPECHOSO) cuyo objeto lleva RONDAS_AMNISTIA sin verse."""
+    for id_persona, estado_actual in list(amenazas_activas.items()):
+        if estado_actual in ESTADOS_PERMANENTES:
+            continue
+        ultima = _ultima_senal.get((id_persona, estado_actual), _ronda)
+        if _ronda - ultima > cfg.RONDAS_AMNISTIA:
+            del amenazas_activas[id_persona]
+            _ultima_senal.pop((id_persona, estado_actual), None)
+            _ACUMULADOR_DE_ESTADO[estado_actual].pop(id_persona, None)
+            _ultima_evidencia[id(_ACUMULADOR_DE_ESTADO[estado_actual])].pop(id_persona, None)
+
+
+def avanzar_ronda() -> None:
+    """Llamar una vez por inferencia auxiliar: decae evidencia no confirmada y aplica amnistía.
+
+    - Los estados de arma de fuego/blanca confirmados son PERMANENTES: ni decaen ni se borran.
+    - Los acumuladores de personas con estado permanente se congelan (no decaen).
+    - El resto de evidencia pierde DECAIMIENTO_EVIDENCIA por ronda tras RONDAS_GRACIA_EVIDENCIA
+      sin nuevas detecciones; SOSPECHOSO se degrada tras RONDAS_AMNISTIA.
+    """
+    global _ronda
+    _ronda += 1
+    _amnistia()
+    for acumulador in (acumuladores_arma_fuego, acumuladores_cuchillo, acumuladores_gorra):
+        vistas = _ultima_evidencia[id(acumulador)]
+        for id_persona in list(acumulador):
+            if amenazas_activas.get(id_persona) in ESTADOS_PERMANENTES:
+                continue  # Amenaza confirmada: su evidencia queda congelada
+            if _ronda - vistas.get(id_persona, _ronda) <= cfg.RONDAS_GRACIA_EVIDENCIA:
+                continue
+            acumulador[id_persona] -= cfg.DECAIMIENTO_EVIDENCIA
+            if acumulador[id_persona] <= 0:
+                del acumulador[id_persona]
+                vistas.pop(id_persona, None)
+
 
 def _acumular(acumulador: dict, id_persona: int, confianza: float) -> float:
+    _ultima_evidencia[id(acumulador)][id_persona] = _ronda
     acumulador[id_persona] = acumulador.get(id_persona, 0.0) + confianza
     return acumulador[id_persona]
 
@@ -31,19 +89,40 @@ def _escalar(id_persona: int, nuevo_estado: str) -> None:
         amenazas_activas[id_persona] = nuevo_estado
 
 
+def _registrar(acumulador: dict, estado_objetivo: str, umbral: float,
+               id_persona: int, confianza: float, incremento_min: float = 0.0,
+               incremento_fijo: float = None) -> None:
+    # La señal se anota con cada detección, incluso si el estado ya está confirmado:
+    # mientras el objeto siga visible en sus manos, la amnistía no corre.
+    _ultima_senal[(id_persona, estado_objetivo)] = _ronda
+    if incremento_fijo is not None:
+        # Incremento fijo, independiente de la confianza de YOLO, y como máximo una vez por
+        # persona y ronda: detecciones duplicadas del mismo arma no aceleran la confirmación.
+        if _ultima_evidencia[id(acumulador)].get(id_persona) == _ronda and id_persona in acumulador:
+            return
+        suma = _acumular(acumulador, id_persona, incremento_fijo)
+    else:
+        suma = _acumular(acumulador, id_persona, max(confianza, incremento_min))
+    if suma >= umbral:
+        _escalar(id_persona, estado_objetivo)
+
+
 def registrar_arma_fuego(id_persona: int, confianza: float) -> None:
-    if _acumular(acumuladores_arma_fuego, id_persona, confianza) >= cfg.UMBRAL_ASOCIACION_ARMA:
-        _escalar(id_persona, cfg.ESTADO_ARMA_FUEGO)
+    _registrar(acumuladores_arma_fuego, cfg.ESTADO_ARMA_FUEGO,
+               cfg.UMBRAL_ASOCIACION_ARMA, id_persona, confianza,
+               incremento_fijo=cfg.INCREMENTO_FIJO_ARMA_FUEGO)
 
 
 def registrar_cuchillo(id_persona: int, confianza: float) -> None:
-    if _acumular(acumuladores_cuchillo, id_persona, confianza) >= cfg.UMBRAL_ASOCIACION_CUCHILLO:
-        _escalar(id_persona, cfg.ESTADO_ARMA_BLANCA)
+    _registrar(acumuladores_cuchillo, cfg.ESTADO_ARMA_BLANCA,
+               cfg.UMBRAL_ASOCIACION_CUCHILLO, id_persona, confianza,
+               incremento_fijo=cfg.INCREMENTO_FIJO_ARMA_BLANCA)
 
 
 def registrar_gorra(id_persona: int, confianza: float) -> None:
-    if _acumular(acumuladores_gorra, id_persona, confianza) >= cfg.UMBRAL_ASOCIACION_GORRA:
-        _escalar(id_persona, cfg.ESTADO_SOSPECHOSO)
+    _registrar(acumuladores_gorra, cfg.ESTADO_SOSPECHOSO,
+               cfg.UMBRAL_ASOCIACION_GORRA, id_persona, confianza,
+               incremento_min=cfg.INCREMENTO_MIN_GORRA)
 
 
 def estado_de(id_persona):

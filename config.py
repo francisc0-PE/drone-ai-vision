@@ -14,7 +14,9 @@ NOMBRE_VENTANA = "Vigilancia Dron - YOLO (q para salir)"
 
 # ------------------------------------------------------------------ Hardware / rendimiento
 DISPOSITIVO = 0              # GPU NVIDIA #0; usar "cpu" para forzar CPU
-TAMANO_IMAGEN = 640          # imgsz de inferencia en .track(); 512 para ganar más velocidad
+TAMANO_IMAGEN = 640          # imgsz del motor principal (postura)
+TAMANO_IMAGEN_AUX = 480      # imgsz de los motores auxiliares (gorras, armamento)
+UMBRAL_IOU = 0.45            # NMS: suprime cajas duplicadas/solapadas
 SALTO_FOTOGRAMAS = 2         # Modelos auxiliares (gorras, armamento) corren cada N fotogramas
 FPS_MAXIMOS = 60             # Tope de procesamiento (objetivo: 720p a 60 FPS)
 NUM_HILOS = 3                # Un hilo por motor: Postura, Gorras, Armamento
@@ -26,7 +28,7 @@ MODELO_GORRAS = "modelos/gorras.pt"       # Opcional: si falta, se desactiva
 MODELO_ARMAMENTO = "modelos/cuchillos.pt"  # Opcional: detecta armas de fuego Y armas blancas
 
 UMBRAL_CONFIANZA_POSTURA = 0.35
-UMBRAL_CONFIANZA_GORRAS = 0.30
+UMBRAL_CONFIANZA_GORRAS = 0.35
 UMBRAL_CONFIANZA_ARMAMENTO = 0.30  # Bajo a propósito: captura armas parcialmente ocultas
 UMBRAL_KEYPOINT = 0.5              # Confianza mínima para usar/dibujar un keypoint
 
@@ -51,6 +53,21 @@ ESQUELETO = [
 UMBRAL_ASOCIACION_ARMA = 0.80     # Suma de confianzas para confirmar arma de fuego
 UMBRAL_ASOCIACION_CUCHILLO = 0.80  # ... arma blanca
 UMBRAL_ASOCIACION_GORRA = 0.80    # ... sospechoso por gorra
+
+
+# ------------------------------------------------------------------ Decaimiento de evidencia
+# Una "ronda" = una inferencia de los modelos auxiliares (cada SALTO_FOTOGRAMAS fotogramas)
+RONDAS_GRACIA_EVIDENCIA = 6     # Rondas sin nueva evidencia antes de empezar a decaer
+DECAIMIENTO_EVIDENCIA = 0.15    # Confianza que se resta por ronda una vez agotada la gracia
+
+# Armas: incremento FIJO por ronda de contacto (muñeca dentro del radio), sin usar la confianza
+# de YOLO. Con umbral 0.80: 0.15 x 6 = 0.90 -> 6 rondas de contacto para confirmar (5 = 0.75 no basta).
+INCREMENTO_FIJO_ARMA_FUEGO = 0.15
+INCREMENTO_FIJO_ARMA_BLANCA = 0.15
+# Gorras: se suma max(confianza, piso)
+INCREMENTO_MIN_GORRA = 0.25
+RONDAS_AMNISTIA = 12            # Rondas sin señal del objeto antes de degradar un estado confirmado
+DISTANCIA_MAX_MUNECA_ARMA = 0.12  # Máx. distancia muñeca-arma, en alturas de persona (0.12 ≈ 12 % de su altura)
 
 # ------------------------------------------------------------------ Estados (matriz de riesgo)
 ESTADO_SOSPECHOSO = "SOSPECHOSO"
