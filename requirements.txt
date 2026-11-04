@@ -1,0 +1,9 @@
+# Versiones con las que se desarrolló el proyecto.
+# Se necesita Ultralytics >= 8.4 (usa el argumento `quantize`, que sustituye a `half`).
+ultralytics==8.4.198
+opencv-python==5.0.0.93
+numpy==2.5.3
+
+# PyTorch con CUDA NO se fija aquí: instálalo antes según tu GPU/driver.
+# Ejemplo (CUDA 12.1):
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121

@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Entornos virtuales
+venv/
+.venv/
+env/
+
+# Videos
+*.mp4
+*.avi
+*.mov
+*.mkv
+
+# Pesos de modelos
+*.pt
+*.engine
+*.onnx
+*.torchscript
+
+# Salidas de Ultralytics
+runs/
+
+# IDE / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
