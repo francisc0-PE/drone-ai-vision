@@ -14,13 +14,14 @@ NOMBRE_VENTANA = "Vigilancia Dron - YOLO (q para salir)"
 
 # ------------------------------------------------------------------ Hardware / rendimiento
 DISPOSITIVO = 0              # GPU NVIDIA #0; usar "cpu" para forzar CPU
+PRECISION_INFERENCIA = 16    # FP16 en GPU (equivale a half=True); None = FP32
 TAMANO_IMAGEN = 640          # imgsz del motor principal (postura)
 TAMANO_IMAGEN_AUX = 480      # imgsz de los motores auxiliares (gorras, armamento)
 UMBRAL_IOU = 0.45            # NMS: suprime cajas duplicadas/solapadas
 SALTO_FOTOGRAMAS = 2         # Modelos auxiliares (gorras, armamento) corren cada N fotogramas
 FPS_MAXIMOS = 60             # Tope de procesamiento (objetivo: 720p a 60 FPS)
 NUM_HILOS = 3                # Un hilo por motor: Postura, Gorras, Armamento
-DEPURAR_CLASES = True        # Imprime en terminal el nombre de clase de cada detección de armamento
+DEPURAR_CLASES = False        # Imprime en terminal el nombre de clase de cada detección de armamento
 
 # ------------------------------------------------------------------ Modelos (3 motores)
 MODELO_POSTURA = "yolov8n-pose.pt"        # Obligatorio. Nano para liberar GPU

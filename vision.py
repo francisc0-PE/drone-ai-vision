@@ -48,6 +48,7 @@ def _rastrear(modelo: YOLO, frame, umbral: float, tamano: int):
         iou=cfg.UMBRAL_IOU,
         imgsz=tamano,
         device=cfg.DISPOSITIVO,
+        quantize=cfg.PRECISION_INFERENCIA,  # 16 = FP16 (sustituye al obsoleto half=True)
         verbose=False,  # Evita imprimir por consola en cada frame (costoso)
     )[0]
 
