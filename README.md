@@ -76,10 +76,10 @@ The device defaults to GPU 0 when CUDA is available, otherwise CPU. Press `q` to
 
 ### 🚧 Roadmap
 
-Future updates will focus on **multimodal perception and autonomous reasoning**:
+Future updates will focus on **multimodal perception and assisted reasoning**:
 
 - 👂 **Ears (audio perception):** integrate audio processing to detect sound anomalies such as **gunshots or screams**, and cross-reference them with the visual detections.
-- 🧠 **Brain (LLM / AI reasoning):** integrate an LLM for **context analysis**, **conversational memory** and **context analysis with human-in-the-loop supervision**.
+- 🧠 **Brain (LLM / AI reasoning):** integrate an LLM for **context analysis**, **conversational memory** and **decision support with human-in-the-loop supervision**.
 
 ### 📄 License
 
@@ -147,10 +147,10 @@ El dispositivo es la GPU 0 si hay CUDA disponible y la CPU en caso contrario. Pu
 
 ### 🚧 Hoja de ruta
 
-Las futuras actualizaciones se centrarán en la **percepción multimodal y el razonamiento autónomo**:
+Las futuras actualizaciones se centrarán en la **percepción multimodal y el razonamiento asistido**:
 
 - 👂 **Oídos (percepción de audio):** integrar procesamiento de audio para detectar anomalías sonoras como **disparos o gritos**, y cruzarlas con las detecciones visuales.
-- 🧠 **Cerebro (LLM / IA):** integrar un LLM para la **memoria conversacional** y el **análisis de contexto con supervisión humana en el circuito**.
+- 🧠 **Cerebro (LLM / IA):** integrar un LLM para el **análisis de contexto**, la **memoria conversacional** y el **apoyo a la toma de decisiones con supervisión humana en el circuito**.
 
 ### 📄 Licencia
 
@@ -218,10 +218,10 @@ Le périphérique est le GPU 0 si CUDA est disponible, sinon le CPU. Appuyez sur
 
 ### 🚧 Feuille de route
 
-Les prochaines mises à jour se concentreront sur la **perception multimodale et le raisonnement autonome** :
+Les prochaines mises à jour se concentreront sur la **perception multimodale et le raisonnement assisté** :
 
 - 👂 **Oreilles (perception audio) :** intégrer le traitement audio pour détecter des anomalies sonores comme des **coups de feu ou des cris**, et les croiser avec les détections visuelles.
-- 🧠 **Cerveau (LLM / IA) :** intégrer un LLM pour la **mémoire conversationnelle** et l'**analyse du contexte avec supervision humaine dans la boucle**.
+- 🧠 **Cerveau (LLM / IA) :** intégrer un LLM pour l'**analyse du contexte**, la **mémoire conversationnelle** et l'**aide à la décision avec supervision humaine dans la boucle**.
 
 ### 📄 Licence
 
@@ -289,10 +289,10 @@ python main.py --video 0 --device 0             # 摄像头 0，GPU 0
 
 ### 🚧 路线图
 
-项目后续更新将聚焦于**多模态感知与自主推理**：
+项目后续更新将聚焦于**多模态感知与辅助推理**：
 
 - 👂 **耳朵（音频感知）：** 集成音频处理，检测**枪声、尖叫**等异常声音，并与视觉检测结果交叉验证。
-- 🧠 **大脑（LLM / AI）：** 集成大语言模型，用于**对话记忆**和**有人类监督介入的上下文分析**。
+- 🧠 **大脑（LLM / AI）：** 集成大语言模型，用于**上下文分析**、**对话记忆**和**有人类监督介入的决策支持**。
 
 ### 📄 许可证
 
