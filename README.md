@@ -10,6 +10,8 @@
 ![PyTorch](https://img.shields.io/badge/PyTorch-CUDA-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)
 ![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue?style=for-the-badge)
 
+![Demo YOLOv8-Pose](assets/demo_drone.gif)
+
 [🇬🇧 English](#english) · [🇪🇸 Español](#español) · [🇫🇷 Français](#français) · [🇨🇳 中文](#中文)
 
 </div>
