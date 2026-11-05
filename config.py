@@ -12,7 +12,7 @@ import torch
 # ------------------------------------------------------------------ Video
 RUTA_VIDEO = 0  # 0 = webcam por defecto. Sobrescribible con --video (ruta de archivo o índice)
 RUTA_VIDEO_RESPALDO = "test.mp4"  # Se usa si RUTA_VIDEO es un archivo que no existe
-CARPETAS_VIDEO = ("videos/multitud", "videos/peleas", "videos/armas")
+CARPETAS_VIDEO = ("videos",)
 NOMBRE_VENTANA = "Vigilancia Dron - YOLO (q para salir)"
 
 # ------------------------------------------------------------------ Hardware / rendimiento
@@ -86,7 +86,7 @@ ESTADO_POR_TIPO_ARMA = {"fuego": ESTADO_ARMA_FUEGO, "blanca": ESTADO_ARMA_BLANCA
 COLOR_CAJA = (0, 255, 0)           # Persona sin alertas
 COLOR_HUESO = (255, 0, 255)        # Magenta
 COLOR_KEYPOINT = (0, 255, 255)
-COLOR_ALERTA = (0, 0, 255)         # Alerta de postura (manos alzadas, demo)
+COLOR_ALERTA = (200, 200, 200)     # Gris: postura de manos alzadas (demo); no debe confundirse con COLOR_ARMADO
 COLOR_EVIDENCIA = (0, 255, 255)    # Texto de las barras [Evidencia ...]
 COLOR_ARMA_BLANCA_CONFIRMADA = (255, 0, 0)  # Azul puro
 COLOR_ARMADO = (0, 0, 255)         # Rojo puro

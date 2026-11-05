@@ -8,7 +8,7 @@
 ![YOLOv8](https://img.shields.io/badge/YOLOv8-Ultralytics-00FFFF?style=for-the-badge&logo=yolo&logoColor=black)
 ![OpenCV](https://img.shields.io/badge/OpenCV-5.0-5C3EE8?style=for-the-badge&logo=opencv&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-CUDA-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)
-![License: MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
+![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue?style=for-the-badge)
 
 [🇬🇧 English](#english) · [🇪🇸 Español](#español) · [🇫🇷 Français](#français) · [🇨🇳 中文](#中文)
 
@@ -42,6 +42,8 @@ Edge-oriented surveillance prototype for low-cost drones. It reads a webcam or a
 - 🌐 **Global alert:** because the tracker assigns new IDs after camera cuts or occlusion, a confirmed weapon turns on a **global alert**; a new ID seen holding a weapon inherits the red state visually. The alert switches off after `RONDAS_AMNISTIA_GLOBAL` rounds with no weapon in the scene.
 
 ### ⚠️ Limitations
+
+> **Responsible use:** This is a prototype without formal accuracy metrics. There is a risk of algorithmic false positives. Any deployment must consider local privacy law (e.g. Law 29733 in Peru) and current civil aviation regulations for drone operations.
 
 - A person who briefly holds the weapon's position while the global alert is active is shown red until contact ends.
 - Wrist detection can fail when hands are hidden; the weapon then has no owner.
@@ -77,11 +79,11 @@ The device defaults to GPU 0 when CUDA is available, otherwise CPU. Press `q` to
 Future updates will focus on **multimodal perception and autonomous reasoning**:
 
 - 👂 **Ears (audio perception):** integrate audio processing to detect sound anomalies such as **gunshots or screams**, and cross-reference them with the visual detections.
-- 🧠 **Brain (LLM / AI reasoning):** integrate an LLM for **context analysis**, **conversational memory** and **real-time tactical decision-making**.
+- 🧠 **Brain (LLM / AI reasoning):** integrate an LLM for **context analysis**, **conversational memory** and **context analysis with human-in-the-loop supervision**.
 
 ### 📄 License
 
-MIT — see [LICENSE](LICENSE).
+AGPL-3.0 (required by Ultralytics) — see [LICENSE](LICENSE).
 
 ---
 
@@ -111,6 +113,8 @@ Prototipo de vigilancia orientado a edge computing para drones de bajo costo. Le
 - 🌐 **Alerta global:** como el tracker asigna IDs nuevos tras cortes de cámara u oclusiones, un arma confirmada activa una **alerta global**; un ID nuevo visto sosteniendo un arma hereda visualmente el estado rojo. La alerta se apaga tras `RONDAS_AMNISTIA_GLOBAL` rondas sin armas en escena.
 
 ### ⚠️ Limitaciones
+
+> **Uso responsable:** Este es un prototipo sin métricas formales de precisión. Existe riesgo de falsos positivos algorítmicos. Su despliegue debe contemplar el marco legal local sobre privacidad (ej. Ley 29733 en Perú) y las regulaciones vigentes de aviación civil para operaciones de drones.
 
 - Una persona cuyas muñecas queden junto al arma mientras la alerta global está activa se muestra en rojo hasta que cese el contacto.
 - La detección de muñecas puede fallar con las manos ocultas; entonces el arma queda sin dueño.
@@ -146,11 +150,11 @@ El dispositivo es la GPU 0 si hay CUDA disponible y la CPU en caso contrario. Pu
 Las futuras actualizaciones se centrarán en la **percepción multimodal y el razonamiento autónomo**:
 
 - 👂 **Oídos (percepción de audio):** integrar procesamiento de audio para detectar anomalías sonoras como **disparos o gritos**, y cruzarlas con las detecciones visuales.
-- 🧠 **Cerebro (LLM / IA):** integrar un LLM para el **análisis de contexto**, la **memoria conversacional** y la **toma de decisiones tácticas en tiempo real**.
+- 🧠 **Cerebro (LLM / IA):** integrar un LLM para la **memoria conversacional** y el **análisis de contexto con supervisión humana en el circuito**.
 
 ### 📄 Licencia
 
-MIT — ver [LICENSE](LICENSE).
+AGPL-3.0 (requerida por Ultralytics) — ver [LICENSE](LICENSE).
 
 ---
 
@@ -180,6 +184,8 @@ Prototype de surveillance orienté edge computing pour drones à bas coût. Il l
 - 🌐 **Alerte globale :** le tracker attribuant de nouveaux ID après une coupure de caméra ou une occlusion, une arme confirmée active une **alerte globale** ; un nouvel ID vu tenant une arme hérite visuellement de l'état rouge. L'alerte s'éteint après `RONDAS_AMNISTIA_GLOBAL` tours sans arme dans la scène.
 
 ### ⚠️ Limites connues
+
+> **Usage responsable :** Ceci est un prototype sans métriques formelles de précision. Il existe un risque de faux positifs algorithmiques. Son déploiement doit tenir compte du cadre juridique local sur la vie privée (p. ex. la loi 29733 au Pérou) et de la réglementation en vigueur de l'aviation civile pour l'exploitation de drones.
 
 - Une personne dont les poignets se trouvent près de l'arme pendant l'alerte globale s'affiche en rouge jusqu'à la fin du contact.
 - La détection des poignets peut échouer si les mains sont cachées ; l'arme n'a alors pas de propriétaire.
@@ -215,11 +221,11 @@ Le périphérique est le GPU 0 si CUDA est disponible, sinon le CPU. Appuyez sur
 Les prochaines mises à jour se concentreront sur la **perception multimodale et le raisonnement autonome** :
 
 - 👂 **Oreilles (perception audio) :** intégrer le traitement audio pour détecter des anomalies sonores comme des **coups de feu ou des cris**, et les croiser avec les détections visuelles.
-- 🧠 **Cerveau (LLM / IA) :** intégrer un LLM pour l'**analyse du contexte**, la **mémoire conversationnelle** et la **prise de décisions tactiques en temps réel**.
+- 🧠 **Cerveau (LLM / IA) :** intégrer un LLM pour la **mémoire conversationnelle** et l'**analyse du contexte avec supervision humaine dans la boucle**.
 
 ### 📄 Licence
 
-MIT — voir [LICENSE](LICENSE).
+AGPL-3.0 (exigée par Ultralytics) — voir [LICENSE](LICENSE).
 
 ---
 
@@ -249,6 +255,8 @@ MIT — voir [LICENSE](LICENSE).
 - 🌐 **全局警报：** 镜头切换或遮挡后跟踪器会分配新 ID，因此一旦确认武器就会开启**全局警报**；持有武器的新 ID 会在显示上继承红色状态。场景中连续 `RONDAS_AMNISTIA_GLOBAL` 轮没有武器时警报关闭。
 
 ### ⚠️ 已知限制
+
+> **负责任使用：** 这是一个没有正式准确率指标的原型，存在算法误报的风险。任何部署都必须考虑当地的隐私法律框架（例如秘鲁第 29733 号法律）以及现行的无人机民用航空法规。
 
 - 全局警报开启期间，手腕靠近武器的人会显示为红色，直到接触结束。
 - 手部被遮挡时手腕检测可能失败，此时武器没有持有者。
@@ -284,8 +292,8 @@ python main.py --video 0 --device 0             # 摄像头 0，GPU 0
 项目后续更新将聚焦于**多模态感知与自主推理**：
 
 - 👂 **耳朵（音频感知）：** 集成音频处理，检测**枪声、尖叫**等异常声音，并与视觉检测结果交叉验证。
-- 🧠 **大脑（LLM / AI）：** 集成大语言模型，用于**上下文分析**、**对话记忆**和**实时战术决策**。
+- 🧠 **大脑（LLM / AI）：** 集成大语言模型，用于**对话记忆**和**有人类监督介入的上下文分析**。
 
 ### 📄 许可证
 
-MIT — 见 [LICENSE](LICENSE)。
+AGPL-3.0（Ultralytics 要求）— 见 [LICENSE](LICENSE)。
