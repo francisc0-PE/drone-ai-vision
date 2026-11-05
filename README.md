@@ -20,25 +20,25 @@
 
 ## 🇬🇧 English
 
-Edge-oriented surveillance prototype for low-cost drones. It reads a local video, runs **three YOLO models concurrently** (pose, caps, weapons) and escalates a per-person threat state using spatial heuristics and accumulated evidence.
+Edge-oriented surveillance prototype for low-cost drones. It reads a webcam or a local video, runs **two YOLO models concurrently** (pose, weapons) and flags weapons held by a person using spatial heuristics and accumulated evidence. Every alert is meant for **human review**; the system does not profile people by clothing or appearance.
 
 ### 🧠 Architecture
 
 | Module | Responsibility |
 |---|---|
 | 🛠️ `config.py` | All constants: models, thresholds, class sets, colors, escalation rules |
-| 👁️ `vision.py` | Loads the 3 YOLO models and runs `.track()` (FP16, `persist=True`) |
-| 🧾 `estado.py` | Threat memory, evidence accumulators, escalation matrix, global alert |
+| 👁️ `vision.py` | Loads the 2 YOLO models and runs `.track()` (FP16 on GPU, `persist=True`) |
+| 🧾 `estado.py` | `MemoriaAmenazas` class: threat memory, evidence, decay, escalation matrix, global alert |
 | 🎨 `interfaz.py` | All OpenCV drawing (boxes, skeletons, traffic-light colors, FPS) |
-| 🎛️ `main.py` | Orchestrator: video capture, `ThreadPoolExecutor(3)`, spatial matching, main loop |
+| 🎛️ `main.py` | Orchestrator: CLI arguments, capture, `ThreadPoolExecutor(2)`, spatial matching, main loop |
 
-⚡ **Per frame:** the pose model runs on every frame; cap and weapon models run every `SALTO_FOTOGRAMAS` frames (**frame skipping**) and their last detections are redrawn in between.
+⚡ **Per frame:** the pose model runs on every frame; the weapon model runs every `SALTO_FOTOGRAMAS` frames (**frame skipping**) and its last detections are redrawn in between.
 
 ### 🛡️ How it handles occlusion and struggles
 
 - 🤲 **Wrist-based ownership:** a weapon is assigned to a person only if one of their wrists (COCO keypoints 9 and 10) is within `DISTANCIA_MAX_MUNECA_ARMA` (a fraction of the person's height) of the weapon box. Overlapping person boxes during a struggle no longer decide ownership. **One weapon, one owner.**
 - ➕ **Fixed evidence increment:** each round of contact adds a fixed amount (`INCREMENTO_FIJO_ARMA_*`), independent of YOLO confidence, so a brief brush does not confirm a threat. Unconfirmed evidence decays over time (**selective amnesty**).
-- 🚦 **Escalation matrix:** **firearm** > **bladed weapon** > **cap (suspect)**. Confirmed weapon states are **permanent** for that tracker ID.
+- 🚦 **Escalation matrix:** **firearm** > **bladed weapon**. Confirmed weapon states are **permanent** for that tracker ID.
 - 🌐 **Global alert:** because the tracker assigns new IDs after camera cuts or occlusion, a confirmed weapon turns on a **global alert**; a new ID seen holding a weapon inherits the red state visually. The alert switches off after `RONDAS_AMNISTIA_GLOBAL` rounds with no weapon in the scene.
 
 ### ⚠️ Limitations
@@ -46,7 +46,8 @@ Edge-oriented surveillance prototype for low-cost drones. It reads a local video
 - A person who briefly holds the weapon's position while the global alert is active is shown red until contact ends.
 - Wrist detection can fail when hands are hidden; the weapon then has no owner.
 - Performance depends on the GPU and has not been benchmarked across hardware.
-- Cap/weapon models are **not included** (see below).
+- The weapon model is **not included** (see below).
+- The "hands raised" posture rule is a **demo** heuristic, not a reliable threat indicator.
 
 ### 🚀 Quick Start
 
@@ -60,15 +61,16 @@ pip install -r requirements.txt
 📦 Provide your own files (they are git-ignored):
 
 - `yolov8n-pose.pt` (downloaded automatically by Ultralytics)
-- `modelos/gorras.pt` (cap detector, optional)
 - `modelos/cuchillos.pt` (firearm + bladed-weapon detector, optional)
-- a video at `RUTA_VIDEO` in `config.py` (falls back to `test.mp4`)
+- a video file, or use your webcam (the default)
 
 ```bash
-python main.py
+python main.py                                  # webcam, device auto-detected
+python main.py --video test.mp4 --device cpu    # local video, force CPU
+python main.py --video 0 --device 0             # webcam 0, GPU 0
 ```
 
-Press `q` to quit. Optional models that are missing are disabled with a warning.
+The device defaults to GPU 0 when CUDA is available, otherwise CPU. Press `q` to quit. A missing optional model is disabled with a warning.
 
 ### 🚧 Roadmap
 
@@ -87,25 +89,25 @@ MIT — see [LICENSE](LICENSE).
 
 ## 🇪🇸 Español
 
-Prototipo de vigilancia orientado a edge computing para drones de bajo costo. Lee un video local, ejecuta **tres modelos YOLO en paralelo** (postura, gorras, armamento) y escala un estado de amenaza por persona mediante heurísticas espaciales y acumulación de evidencia.
+Prototipo de vigilancia orientado a edge computing para drones de bajo costo. Lee la webcam o un video local, ejecuta **dos modelos YOLO en paralelo** (postura, armamento) y señala armas sostenidas por una persona mediante heurísticas espaciales y acumulación de evidencia. Toda alerta está pensada para **revisión humana**; el sistema no perfila a las personas por su ropa o apariencia.
 
 ### 🧠 Arquitectura
 
 | Módulo | Responsabilidad |
 |---|---|
 | 🛠️ `config.py` | Todas las constantes: modelos, umbrales, clases, colores, reglas de escalada |
-| 👁️ `vision.py` | Carga los 3 modelos YOLO y ejecuta `.track()` (FP16, `persist=True`) |
-| 🧾 `estado.py` | Memoria de amenazas, acumuladores de evidencia, matriz de escalada, alerta global |
+| 👁️ `vision.py` | Carga los 2 modelos YOLO y ejecuta `.track()` (FP16 en GPU, `persist=True`) |
+| 🧾 `estado.py` | Clase `MemoriaAmenazas`: memoria de amenazas, evidencia, decaimiento, matriz de escalada, alerta global |
 | 🎨 `interfaz.py` | Todo el dibujado con OpenCV (cajas, esqueletos, semáforo, FPS) |
-| 🎛️ `main.py` | Orquestador: captura, `ThreadPoolExecutor(3)`, cruce espacial, bucle principal |
+| 🎛️ `main.py` | Orquestador: argumentos CLI, captura, `ThreadPoolExecutor(2)`, cruce espacial, bucle principal |
 
-⚡ **Por fotograma:** el modelo de postura corre en todos; los de gorras y armamento corren cada `SALTO_FOTOGRAMAS` fotogramas (**salto de fotogramas**) y se reutilizan sus últimas detecciones entre medias.
+⚡ **Por fotograma:** el modelo de postura corre en todos; el de armamento corre cada `SALTO_FOTOGRAMAS` fotogramas (**salto de fotogramas**) y se reutilizan sus últimas detecciones entre medias.
 
 ### 🛡️ Cómo resuelve la oclusión y los forcejeos
 
 - 🤲 **Asociación por Muñecas:** un arma se asigna a una persona solo si una de sus muñecas (keypoints COCO 9 y 10) está a menos de `DISTANCIA_MAX_MUNECA_ARMA` (fracción de la altura de la persona) de la caja del arma. El solape de cajas de personas en un forcejeo ya no decide la propiedad. **Un arma, un dueño.**
 - ➕ **Incremento fijo de evidencia:** cada ronda de contacto suma una cantidad fija (`INCREMENTO_FIJO_ARMA_*`), independiente de la confianza de YOLO, así un roce breve no confirma una amenaza. La evidencia no confirmada decae con el tiempo (**Amnistía Selectiva**).
-- 🚦 **Matriz de escalada:** **arma de fuego** > **arma blanca** > **gorra (sospechoso)**. Los estados confirmados por arma son **permanentes** para ese ID del tracker.
+- 🚦 **Matriz de escalada:** **arma de fuego** > **arma blanca**. Los estados confirmados por arma son **permanentes** para ese ID del tracker.
 - 🌐 **Alerta global:** como el tracker asigna IDs nuevos tras cortes de cámara u oclusiones, un arma confirmada activa una **alerta global**; un ID nuevo visto sosteniendo un arma hereda visualmente el estado rojo. La alerta se apaga tras `RONDAS_AMNISTIA_GLOBAL` rondas sin armas en escena.
 
 ### ⚠️ Limitaciones
@@ -113,7 +115,8 @@ Prototipo de vigilancia orientado a edge computing para drones de bajo costo. Le
 - Una persona cuyas muñecas queden junto al arma mientras la alerta global está activa se muestra en rojo hasta que cese el contacto.
 - La detección de muñecas puede fallar con las manos ocultas; entonces el arma queda sin dueño.
 - El rendimiento depende de la GPU y no se ha medido en distintos equipos.
-- Los modelos de gorras y armamento **no se incluyen** (ver abajo).
+- El modelo de armamento **no se incluye** (ver abajo).
+- La regla de postura "manos alzadas" es una heurística de **demostración**, no un indicador fiable de amenaza.
 
 ### 🚀 Inicio rápido
 
@@ -127,15 +130,16 @@ pip install -r requirements.txt
 📦 Aporta tus propios archivos (están en `.gitignore`):
 
 - `yolov8n-pose.pt` (Ultralytics lo descarga solo)
-- `modelos/gorras.pt` (detector de gorras, opcional)
 - `modelos/cuchillos.pt` (detector de armas de fuego y blancas, opcional)
-- un video en `RUTA_VIDEO` de `config.py` (si no existe usa `test.mp4`)
+- un archivo de video, o usa tu webcam (opción por defecto)
 
 ```bash
-python main.py
+python main.py                                  # webcam, dispositivo autodetectado
+python main.py --video test.mp4 --device cpu    # video local, forzar CPU
+python main.py --video 0 --device 0             # webcam 0, GPU 0
 ```
 
-Pulsa `q` para salir. Si falta un modelo opcional, se desactiva con un aviso.
+El dispositivo es la GPU 0 si hay CUDA disponible y la CPU en caso contrario. Pulsa `q` para salir. Si falta un modelo opcional, se desactiva con un aviso.
 
 ### 🚧 Hoja de ruta
 
@@ -154,25 +158,25 @@ MIT — ver [LICENSE](LICENSE).
 
 ## 🇫🇷 Français
 
-Prototype de surveillance orienté edge computing pour drones à bas coût. Il lit une vidéo locale, exécute **trois modèles YOLO en parallèle** (pose, casquettes, armes) et fait évoluer un état de menace par personne grâce à des heuristiques spatiales et à l'accumulation de preuves.
+Prototype de surveillance orienté edge computing pour drones à bas coût. Il lit la webcam ou une vidéo locale, exécute **deux modèles YOLO en parallèle** (pose, armes) et signale les armes tenues par une personne grâce à des heuristiques spatiales et à l'accumulation de preuves. Chaque alerte est destinée à une **vérification humaine** ; le système ne profile pas les personnes selon leurs vêtements ou leur apparence.
 
 ### 🧠 Architecture
 
 | Module | Rôle |
 |---|---|
 | 🛠️ `config.py` | Toutes les constantes : modèles, seuils, classes, couleurs, règles d'escalade |
-| 👁️ `vision.py` | Charge les 3 modèles YOLO et exécute `.track()` (FP16, `persist=True`) |
-| 🧾 `estado.py` | Mémoire des menaces, accumulateurs de preuves, matrice d'escalade, alerte globale |
+| 👁️ `vision.py` | Charge les 2 modèles YOLO et exécute `.track()` (FP16 sur GPU, `persist=True`) |
+| 🧾 `estado.py` | Classe `MemoriaAmenazas` : mémoire des menaces, preuves, décroissance, matrice d'escalade, alerte globale |
 | 🎨 `interfaz.py` | Tout le dessin OpenCV (boîtes, squelettes, code couleur, FPS) |
-| 🎛️ `main.py` | Orchestrateur : capture vidéo, `ThreadPoolExecutor(3)`, association spatiale, boucle principale |
+| 🎛️ `main.py` | Orchestrateur : arguments CLI, capture, `ThreadPoolExecutor(2)`, association spatiale, boucle principale |
 
-⚡ **Par image :** le modèle de pose tourne sur chaque image ; ceux des casquettes et des armes tournent toutes les `SALTO_FOTOGRAMAS` images (**saut d'images**), et leurs dernières détections sont réaffichées entre-temps.
+⚡ **Par image :** le modèle de pose tourne sur chaque image ; celui des armes tourne toutes les `SALTO_FOTOGRAMAS` images (**saut d'images**), et ses dernières détections sont réaffichées entre-temps.
 
 ### 🛡️ Gestion de l'occlusion et des bousculades
 
 - 🤲 **Propriété par les poignets :** une arme n'est attribuée à une personne que si l'un de ses poignets (points clés COCO 9 et 10) se trouve à moins de `DISTANCIA_MAX_MUNECA_ARMA` (fraction de la taille de la personne) de la boîte de l'arme. Le chevauchement des boîtes lors d'une bousculade ne décide plus de la propriété. **Une arme, un seul propriétaire.**
 - ➕ **Incrément de preuve fixe :** chaque tour de contact ajoute une valeur fixe (`INCREMENTO_FIJO_ARMA_*`), indépendante de la confiance de YOLO ; un simple frôlement ne confirme donc pas une menace. Les preuves non confirmées s'estompent avec le temps (**amnistie sélective**).
-- 🚦 **Matrice d'escalade :** **arme à feu** > **arme blanche** > **casquette (suspect)**. Les états confirmés par arme sont **permanents** pour cet ID du tracker.
+- 🚦 **Matrice d'escalade :** **arme à feu** > **arme blanche**. Les états confirmés par arme sont **permanents** pour cet ID du tracker.
 - 🌐 **Alerte globale :** le tracker attribuant de nouveaux ID après une coupure de caméra ou une occlusion, une arme confirmée active une **alerte globale** ; un nouvel ID vu tenant une arme hérite visuellement de l'état rouge. L'alerte s'éteint après `RONDAS_AMNISTIA_GLOBAL` tours sans arme dans la scène.
 
 ### ⚠️ Limites connues
@@ -180,7 +184,8 @@ Prototype de surveillance orienté edge computing pour drones à bas coût. Il l
 - Une personne dont les poignets se trouvent près de l'arme pendant l'alerte globale s'affiche en rouge jusqu'à la fin du contact.
 - La détection des poignets peut échouer si les mains sont cachées ; l'arme n'a alors pas de propriétaire.
 - Les performances dépendent du GPU et n'ont pas été mesurées sur plusieurs machines.
-- Les modèles casquettes et armes **ne sont pas fournis** (voir ci-dessous).
+- Le modèle d'armes **n'est pas fourni** (voir ci-dessous).
+- La règle de posture « mains levées » est une heuristique de **démonstration**, pas un indicateur fiable de menace.
 
 ### 🚀 Démarrage rapide
 
@@ -194,15 +199,16 @@ pip install -r requirements.txt
 📦 Fournissez vos propres fichiers (ignorés par git) :
 
 - `yolov8n-pose.pt` (téléchargé automatiquement par Ultralytics)
-- `modelos/gorras.pt` (détecteur de casquettes, optionnel)
 - `modelos/cuchillos.pt` (détecteur d'armes à feu et d'armes blanches, optionnel)
-- une vidéo à l'emplacement `RUTA_VIDEO` de `config.py` (sinon `test.mp4`)
+- un fichier vidéo, ou utilisez votre webcam (option par défaut)
 
 ```bash
-python main.py
+python main.py                                  # webcam, périphérique autodétecté
+python main.py --video test.mp4 --device cpu    # vidéo locale, forcer le CPU
+python main.py --video 0 --device 0             # webcam 0, GPU 0
 ```
 
-Appuyez sur `q` pour quitter. Un modèle optionnel manquant est désactivé avec un avertissement.
+Le périphérique est le GPU 0 si CUDA est disponible, sinon le CPU. Appuyez sur `q` pour quitter. Un modèle optionnel manquant est désactivé avec un avertissement.
 
 ### 🚧 Feuille de route
 
@@ -221,25 +227,25 @@ MIT — voir [LICENSE](LICENSE).
 
 ## 🇨🇳 中文
 
-面向低成本无人机的边缘计算监控原型。系统读取本地视频，**并行运行三个 YOLO 模型**（姿态、帽子、武器），并通过空间启发式规则和证据累积，逐人升级威胁状态。
+面向低成本无人机的边缘计算监控原型。系统读取摄像头或本地视频，**并行运行两个 YOLO 模型**（姿态、武器），并通过空间启发式规则和证据累积，标记持有武器的人员。所有警报均供**人工复核**；系统不会根据衣着或外貌对人进行画像。
 
 ### 🧠 架构
 
 | 模块 | 职责 |
 |---|---|
 | 🛠️ `config.py` | 所有常量：模型、阈值、类别集合、颜色、升级规则 |
-| 👁️ `vision.py` | 加载 3 个 YOLO 模型并执行 `.track()`（FP16，`persist=True`） |
-| 🧾 `estado.py` | 威胁记忆、证据累加器、升级矩阵、全局警报 |
+| 👁️ `vision.py` | 加载 2 个 YOLO 模型并执行 `.track()`（GPU 上 FP16，`persist=True`） |
+| 🧾 `estado.py` | `MemoriaAmenazas` 类：威胁记忆、证据、衰减、升级矩阵、全局警报 |
 | 🎨 `interfaz.py` | 全部 OpenCV 绘制（边框、骨架、红绿灯配色、FPS） |
-| 🎛️ `main.py` | 调度器：视频采集、`ThreadPoolExecutor(3)`、空间匹配、主循环 |
+| 🎛️ `main.py` | 调度器：命令行参数、采集、`ThreadPoolExecutor(2)`、空间匹配、主循环 |
 
-⚡ **每帧处理：** 姿态模型逐帧运行；帽子和武器模型每隔 `SALTO_FOTOGRAMAS` 帧运行一次（**跳帧**），中间帧复用上一次的检测结果。
+⚡ **每帧处理：** 姿态模型逐帧运行；武器模型每隔 `SALTO_FOTOGRAMAS` 帧运行一次（**跳帧**），中间帧复用上一次的检测结果。
 
 ### 🛡️ 如何处理遮挡与扭打
 
 - 🤲 **基于手腕的归属：** 只有当某人的手腕（COCO 关键点 9 和 10）与武器框的距离小于 `DISTANCIA_MAX_MUNECA_ARMA`（相对于该人身高的比例）时，武器才归属于这个人。扭打时人物框的重叠不再决定归属。**一把武器只有一个持有者。**
 - ➕ **固定证据增量：** 每一轮接触累加固定数值（`INCREMENTO_FIJO_ARMA_*`），与 YOLO 置信度无关，因此短暂擦碰不会确认威胁。未确认的证据会随时间衰减（**选择性赦免**）。
-- 🚦 **升级矩阵：** **枪械** > **刀具** > **帽子（可疑）**。由武器确认的状态对该跟踪器 ID **永久有效**。
+- 🚦 **升级矩阵：** **枪械** > **刀具**。由武器确认的状态对该跟踪器 ID **永久有效**。
 - 🌐 **全局警报：** 镜头切换或遮挡后跟踪器会分配新 ID，因此一旦确认武器就会开启**全局警报**；持有武器的新 ID 会在显示上继承红色状态。场景中连续 `RONDAS_AMNISTIA_GLOBAL` 轮没有武器时警报关闭。
 
 ### ⚠️ 已知限制
@@ -247,7 +253,8 @@ MIT — voir [LICENSE](LICENSE).
 - 全局警报开启期间，手腕靠近武器的人会显示为红色，直到接触结束。
 - 手部被遮挡时手腕检测可能失败，此时武器没有持有者。
 - 性能取决于 GPU，尚未在多种硬件上进行基准测试。
-- 帽子和武器模型**不包含在仓库中**（见下文）。
+- 武器模型**不包含在仓库中**（见下文）。
+- “举手”姿态规则仅为**演示**用启发式，并非可靠的威胁指标。
 
 ### 🚀 快速开始
 
@@ -261,15 +268,16 @@ pip install -r requirements.txt
 📦 请自行准备以下文件（已被 git 忽略）：
 
 - `yolov8n-pose.pt`（Ultralytics 会自动下载）
-- `modelos/gorras.pt`（帽子检测器，可选）
 - `modelos/cuchillos.pt`（枪械与刀具检测器，可选）
-- `config.py` 中 `RUTA_VIDEO` 指向的视频（不存在时使用 `test.mp4`）
+- 一个视频文件，或使用摄像头（默认）
 
 ```bash
-python main.py
+python main.py                                  # 摄像头，自动检测设备
+python main.py --video test.mp4 --device cpu    # 本地视频，强制使用 CPU
+python main.py --video 0 --device 0             # 摄像头 0，GPU 0
 ```
 
-按 `q` 退出。缺少的可选模型会被禁用并给出警告。
+若 CUDA 可用，默认使用 GPU 0，否则使用 CPU。按 `q` 退出。缺少的可选模型会被禁用并给出警告。
 
 ### 🚧 路线图
 

@@ -3,19 +3,24 @@ main.py - Orquestador del sistema de vigilancia para drones (Edge Computing).
 
 Arquitectura (módulos desacoplados):
     config.py  -> constantes, clases, umbrales y colores.
-    vision.py  -> carga de los 3 modelos YOLO y ejecución de .track().
-    estado.py  -> memoria de amenazas y Matriz de Escalada.
+    vision.py  -> carga de los 2 modelos YOLO y ejecución de .track().
+    estado.py  -> MemoriaAmenazas: matriz de escalada, evidencia, decaimiento y alerta global.
     interfaz.py-> dibujado con OpenCV (cajas, esqueletos, semáforo).
-    main.py    -> captura de video, hilos, cruce espacial persona-objeto y bucle principal.
+    main.py    -> argumentos, captura de video, hilos, cruce espacial y bucle principal.
+
+Uso:
+    python main.py                          # webcam, dispositivo autodetectado
+    python main.py --video clip.mp4 --device cpu
 
 Flujo por frame:
     1. Captura del frame limpio.
-    2. Inferencia en paralelo (3 hilos): Postura, Gorras, Armamento.
-    3. Cruce espacial: cada objeto se asigna a la persona con mayor solape.
-    4. La evidencia alimenta estado.py; interfaz.py dibuja el resultado.
+    2. Inferencia en paralelo (2 hilos): Postura y Armamento.
+    3. Cruce espacial: cada arma se asigna a la persona con la muñeca más cercana.
+    4. La evidencia alimenta a MemoriaAmenazas; interfaz.py dibuja el resultado.
     5. Limitador de FPS, ventana en tiempo real y salida limpia con 'q'.
 """
 
+import argparse
 import os
 import sys
 import time
@@ -25,9 +30,33 @@ from pathlib import Path
 import cv2
 
 import config as cfg
-import estado
 import interfaz
 import vision
+from estado import MemoriaAmenazas
+
+
+# ------------------------------------------------------------------ Argumentos
+def _fuente_video(valor: str):
+    """'0', '1'... -> índice de cámara (int); cualquier otro texto -> ruta de archivo."""
+    return int(valor) if valor.isdigit() else valor
+
+
+def _dispositivo(valor: str):
+    """'cpu' -> 'cpu'; '0', '1'... -> índice de GPU (int)."""
+    if valor.lower() == "cpu":
+        return "cpu"
+    if valor.isdigit():
+        return int(valor)
+    raise argparse.ArgumentTypeError("use 'cpu' o el índice de la GPU (p. ej. 0)")
+
+
+def leer_argumentos(argv=None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Vigilancia con dron: YOLO-Pose + detección de armas.")
+    parser.add_argument("--video", type=_fuente_video, default=cfg.RUTA_VIDEO,
+                        help="ruta de un video, o 0 para la webcam (por defecto: %(default)s)")
+    parser.add_argument("--device", type=_dispositivo, default=cfg.DISPOSITIVO,
+                        help="'cpu' o índice de GPU, p. ej. 0 (por defecto: autodetección = %(default)s)")
+    return parser.parse_args(argv)
 
 
 # ------------------------------------------------------------------ Captura
@@ -37,48 +66,25 @@ def preparar_carpetas() -> None:
         os.makedirs(carpeta, exist_ok=True)
 
 
-def resolver_ruta_video(preferida: str, respaldo: str) -> str:
-    """Devuelve la ruta preferida si existe; si no, el respaldo (con aviso)."""
-    if Path(preferida).is_file():
-        return preferida
-    print(f"[AVISO] No se encontró '{preferida}': usando '{respaldo}'.", file=sys.stderr)
+def resolver_fuente(fuente, respaldo: str):
+    """Una cámara (int) se usa tal cual; un archivo inexistente cae al respaldo (con aviso)."""
+    if isinstance(fuente, int) or Path(fuente).is_file():
+        return fuente
+    print(f"[AVISO] No se encontró '{fuente}': usando '{respaldo}'.", file=sys.stderr)
     return respaldo
 
 
-def abrir_video(ruta: str) -> cv2.VideoCapture:
-    """Abre el video local y falla de forma explícita si no existe o no se puede decodificar."""
-    if not Path(ruta).is_file():
-        raise FileNotFoundError(f"No se encontró el video: {ruta}")
-    captura = cv2.VideoCapture(ruta)
+def abrir_video(fuente) -> cv2.VideoCapture:
+    """Abre una cámara o un video local y falla de forma explícita si no se puede abrir."""
+    if isinstance(fuente, str) and not Path(fuente).is_file():
+        raise FileNotFoundError(f"No se encontró el video: {fuente}")
+    captura = cv2.VideoCapture(fuente)
     if not captura.isOpened():
-        raise RuntimeError(f"OpenCV no pudo abrir el video: {ruta}")
+        raise RuntimeError(f"OpenCV no pudo abrir la fuente de video: {fuente}")
     return captura
 
 
 # ------------------------------------------------------------------ Cruce espacial
-def encontrar_portador(caja_objeto, resultado_personas):
-    """Índice de la ÚNICA persona dueña del objeto, o None si no toca a nadie.
-
-    Asociación exclusiva: se elige un solo ganador por objeto, ordenando candidatos por
-      1) mayor área de intersección con el objeto;
-      2) en empate, centro de la persona más cercano al centro del objeto.
-    Así, en un forcejeo con cajas solapadas, el arma no se reparte entre varias personas.
-    """
-    ox1, oy1, ox2, oy2 = caja_objeto
-    cx_obj, cy_obj = (ox1 + ox2) / 2, (oy1 + oy2) / 2
-    mejor, mejor_clave = None, None
-    for i, (px1, py1, px2, py2) in enumerate(resultado_personas.boxes.xyxy.cpu().tolist()):
-        ancho = min(ox2, px2) - max(ox1, px1)
-        alto = min(oy2, py2) - max(oy1, py1)
-        if ancho <= 0 or alto <= 0:
-            continue
-        distancia = (((px1 + px2) / 2 - cx_obj) ** 2 + ((py1 + py2) / 2 - cy_obj) ** 2) ** 0.5
-        clave = (-(ancho * alto), distancia)  # menor clave = mejor candidato
-        if mejor_clave is None or clave < mejor_clave:
-            mejor, mejor_clave = i, clave
-    return mejor
-
-
 def encontrar_portador_munecas(caja_arma, resultado_pose):
     """Índice de la persona cuyas muñecas (9 y 10) están más cerca del arma, o None.
 
@@ -109,29 +115,8 @@ def encontrar_portador_munecas(caja_arma, resultado_pose):
     return mejor
 
 
-def _id_portador(xyxy, resultado_pose, ids):
-    """ID de tracking de la persona que porta el objeto (por solape de cajas), o None."""
-    portador = encontrar_portador(xyxy, resultado_pose)
-    return ids[portador] if portador is not None else None
-
-
-def procesar_gorras(resultado_gorras, nombres: dict, resultado_pose, ids: list) -> list:
-    """Acumula evidencia de gorra en su portador y devuelve lo que debe dibujarse."""
-    detecciones = []
-    for caja in resultado_gorras.boxes:
-        nombre = nombres[int(caja.cls[0])]
-        if nombre.lower() not in cfg.CLASES_GORRA:
-            continue
-        confianza = float(caja.conf[0])
-        xyxy = tuple(map(int, caja.xyxy[0].tolist()))
-        id_persona = _id_portador(xyxy, resultado_pose, ids)
-        if id_persona is not None:
-            estado.registrar_gorra(id_persona, confianza)
-        detecciones.append((xyxy, nombre, confianza))
-    return detecciones
-
-
-def procesar_armamento(resultado_armamento, nombres: dict, resultado_pose, ids: list) -> list:
+def procesar_armamento(resultado_armamento, nombres: dict, resultado_pose, ids: list,
+                       memoria: MemoriaAmenazas) -> list:
     """Clasifica cada detección (fuego/blanca), acumula evidencia y devuelve lo que se dibuja."""
     detecciones = []
     for caja in resultado_armamento.boxes:
@@ -144,29 +129,29 @@ def procesar_armamento(resultado_armamento, nombres: dict, resultado_pose, ids: 
         confianza = float(caja.conf[0])
         xyxy = tuple(map(int, caja.xyxy[0].tolist()))
         id_track = int(caja.id[0]) if caja.id is not None else None
-        estado.notificar_arma_en_escena()  # Mantiene viva la alerta global, tenga dueño o no
+        memoria.notificar_arma_en_escena()  # Mantiene viva la alerta global, tenga dueño o no
         # El dueño se decide en cada detección por cercanía de muñecas, sin depender del ID
         # del arma (que el tracker pierde con la oclusión de un forcejeo)
         portador = encontrar_portador_munecas(xyxy, resultado_pose)
         id_persona = ids[portador] if portador is not None else None
         if id_persona is not None:
-            if tipo == "fuego":
-                estado.registrar_arma_fuego(id_persona, confianza)
-            else:
-                estado.registrar_cuchillo(id_persona, confianza)
+            memoria.registrar_arma(id_persona, cfg.ESTADO_POR_TIPO_ARMA[tipo])
         detecciones.append((xyxy, nombre, confianza, tipo, id_track))
     return detecciones
 
 
 # ------------------------------------------------------------------ Bucle principal
-def main() -> int:
+def main(argv=None) -> int:
+    args = leer_argumentos(argv)
     preparar_carpetas()
-    modelo_postura, modelo_gorras, modelo_armamento = vision.cargar_modelos()
+    modelo_postura, modelo_armamento = vision.cargar_modelos()
     try:
-        captura = abrir_video(resolver_ruta_video(cfg.RUTA_VIDEO, cfg.RUTA_VIDEO_RESPALDO))
+        captura = abrir_video(resolver_fuente(args.video, cfg.RUTA_VIDEO_RESPALDO))
     except (FileNotFoundError, RuntimeError) as error:
         print(f"[ERROR] {error}", file=sys.stderr)
         return 1
+    memoria = MemoriaAmenazas()
+    print(f"[INFO] Dispositivo: {args.device}")
 
     try:
         # Un hilo por motor: PyTorch libera el GIL durante la inferencia en GPU,
@@ -175,20 +160,19 @@ def main() -> int:
             duracion_frame = 1.0 / cfg.FPS_MAXIMOS
             tiempo_previo = time.time()
             frame_count = 0
-            # Últimas detecciones auxiliares: se redibujan en los fotogramas de descanso
-            gorras, armamento = [], []
+            # Últimas detecciones de armamento: se redibujan en los fotogramas de descanso
+            armamento = []
             while True:
                 inicio_frame = time.time()
                 ok, frame = captura.read()
-                if not ok:  # Fin del video
+                if not ok:  # Fin del video o cámara desconectada
                     break
 
-                # Postura/tracking corre en cada fotograma; los auxiliares solo cada N
-                f_postura = pool.submit(vision.detectar_postura, modelo_postura, frame)
+                # Postura/tracking corre en cada fotograma; armamento solo cada N
+                f_postura = pool.submit(vision.detectar_postura, modelo_postura, frame, args.device)
                 inferir_aux = frame_count % cfg.SALTO_FOTOGRAMAS == 0
-                f_gorras = (pool.submit(vision.detectar_gorras, modelo_gorras, frame)
-                            if inferir_aux and modelo_gorras is not None else None)
-                f_armamento = (pool.submit(vision.detectar_armamento, modelo_armamento, frame)
+                f_armamento = (pool.submit(vision.detectar_armamento, modelo_armamento, frame,
+                                           args.device)
                                if inferir_aux and modelo_armamento is not None else None)
 
                 # .result() espera a cada hilo y propaga sus excepciones al hilo principal
@@ -198,20 +182,16 @@ def main() -> int:
 
                 # La evidencia se acumula solo con inferencia nueva (reutilizar cajas no la infla)
                 if inferir_aux:
-                    estado.avanzar_ronda()  # Decae la evidencia que dejó de recibirse
-                if f_gorras:
-                    gorras = procesar_gorras(f_gorras.result(), modelo_gorras.names,
-                                             resultado_pose, ids)
+                    memoria.avanzar_ronda()  # Decae la evidencia que dejó de recibirse
                 if f_armamento:
                     armamento = procesar_armamento(f_armamento.result(), modelo_armamento.names,
-                                                   resultado_pose, ids)
+                                                   resultado_pose, ids, memoria)
                 frame_count += 1
 
-                frame = interfaz.dibujar_gorras(frame, gorras)
                 frame = interfaz.dibujar_armamento(frame, armamento)
-                frame = interfaz.dibujar_personas(frame, resultado_pose,
-                                                  modelo_postura.names, ids, posturas)
-                frame = interfaz.dibujar_esqueletos(frame, resultado_pose, ids, posturas)
+                frame = interfaz.dibujar_personas(frame, resultado_pose, modelo_postura.names,
+                                                  ids, posturas, memoria)
+                frame = interfaz.dibujar_esqueletos(frame, resultado_pose, ids, posturas, memoria)
 
                 # Limitador: duerme el tiempo sobrante para no superar FPS_MAXIMOS
                 sobrante = duracion_frame - (time.time() - inicio_frame)

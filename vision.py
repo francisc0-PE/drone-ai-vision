@@ -1,11 +1,10 @@
 """
 vision.py - Motores de inferencia (YOLO) y análisis de postura.
 
-Tres motores independientes, cada uno con su propio tracker persistente:
+Dos motores independientes, cada uno con su propio tracker persistente:
   1. Postura   (obligatorio): personas + 17 keypoints.
-  2. Gorras    (opcional):    objetos tipo gorra/sombrero.
-  3. Armamento (opcional):    armas de fuego y armas blancas en un solo modelo.
-Los modelos opcionales que no existan se desactivan sin detener el sistema.
+  2. Armamento (opcional):    armas de fuego y armas blancas en un solo modelo.
+El modelo opcional que no exista se desactiva sin detener el sistema.
 """
 
 import sys
@@ -31,15 +30,16 @@ def cargar_modelo_opcional(ruta_modelo: str, descripcion: str):
 
 
 def cargar_modelos():
-    """Devuelve (postura, gorras, armamento); gorras y armamento pueden ser None."""
+    """Devuelve (postura, armamento); armamento puede ser None."""
     return (
         cargar_modelo(cfg.MODELO_POSTURA),
-        cargar_modelo_opcional(cfg.MODELO_GORRAS, "gorras"),
         cargar_modelo_opcional(cfg.MODELO_ARMAMENTO, "armamento"),
     )
 
 
-def _rastrear(modelo: YOLO, frame, umbral: float, tamano: int):
+def _rastrear(modelo: YOLO, frame, umbral: float, tamano: int, dispositivo):
+    # FP16 solo tiene sentido en GPU; en CPU se fuerza FP32
+    precision = None if dispositivo == "cpu" else cfg.PRECISION_INFERENCIA
     # track() con persist=True conserva los IDs entre frames y estabiliza las detecciones
     return modelo.track(
         frame,
@@ -47,22 +47,19 @@ def _rastrear(modelo: YOLO, frame, umbral: float, tamano: int):
         conf=umbral,
         iou=cfg.UMBRAL_IOU,
         imgsz=tamano,
-        device=cfg.DISPOSITIVO,
-        quantize=cfg.PRECISION_INFERENCIA,  # 16 = FP16 (sustituye al obsoleto half=True)
+        device=dispositivo,
+        quantize=precision,  # 16 = FP16 (sustituye al obsoleto half=True)
         verbose=False,  # Evita imprimir por consola en cada frame (costoso)
     )[0]
 
 
-def detectar_postura(modelo: YOLO, frame):
-    return _rastrear(modelo, frame, cfg.UMBRAL_CONFIANZA_POSTURA, cfg.TAMANO_IMAGEN)
+def detectar_postura(modelo: YOLO, frame, dispositivo=cfg.DISPOSITIVO):
+    return _rastrear(modelo, frame, cfg.UMBRAL_CONFIANZA_POSTURA, cfg.TAMANO_IMAGEN, dispositivo)
 
 
-def detectar_gorras(modelo: YOLO, frame):
-    return _rastrear(modelo, frame, cfg.UMBRAL_CONFIANZA_GORRAS, cfg.TAMANO_IMAGEN_AUX)
-
-
-def detectar_armamento(modelo: YOLO, frame):
-    return _rastrear(modelo, frame, cfg.UMBRAL_CONFIANZA_ARMAMENTO, cfg.TAMANO_IMAGEN_AUX)
+def detectar_armamento(modelo: YOLO, frame, dispositivo=cfg.DISPOSITIVO):
+    return _rastrear(modelo, frame, cfg.UMBRAL_CONFIANZA_ARMAMENTO, cfg.TAMANO_IMAGEN_AUX,
+                     dispositivo)
 
 
 def clasificar_armamento(nombre_clase: str):

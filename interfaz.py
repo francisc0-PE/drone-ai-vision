@@ -2,14 +2,13 @@
 interfaz.py - Todo el dibujado con OpenCV.
 
 Solo dibuja: no ejecuta inferencia ni modifica el estado de amenazas. Recibe los
-resultados ya procesados (IDs, posturas, detecciones) y consulta estado.py en
+resultados ya procesados (IDs, posturas, detecciones) y consulta una MemoriaAmenazas en
 modo lectura para pintar el semáforo de riesgo.
 """
 
 import cv2
 
 import config as cfg
-import estado
 
 
 def dibujar_caja(frame, caja, color, etiqueta, texto_alerta=None):
@@ -30,11 +29,11 @@ def dibujar_caja(frame, caja, color, etiqueta, texto_alerta=None):
                     cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2, cv2.LINE_AA)
 
 
-def dibujar_personas(frame, resultado, nombres: dict, ids: list, posturas: list):
-    """Cajas de persona con semáforo (estado > postura > normal) y barras de sospecha."""
+def dibujar_personas(frame, resultado, nombres: dict, ids: list, posturas: list, memoria):
+    """Cajas de persona con semáforo (estado > postura > normal) y barras de evidencia."""
     for i, caja in enumerate(resultado.boxes):
         postura_alerta = i < len(posturas) and posturas[i]
-        estado_actual = estado.estado_de(ids[i])
+        estado_actual = memoria.estado_de(ids[i])
 
         if estado_actual in cfg.ESTADOS_VISUALES:
             color = cfg.ESTADOS_VISUALES[estado_actual]["color"]
@@ -49,13 +48,13 @@ def dibujar_personas(frame, resultado, nombres: dict, ids: list, posturas: list)
         dibujar_caja(frame, xyxy, color, etiqueta, texto)
 
         x1, y2 = xyxy[0], xyxy[3]
-        for n, (tipo, valor) in enumerate(estado.barras_sospecha(ids[i])):
-            cv2.putText(frame, f"[Sospecha {tipo}: {valor * 100:.0f}%]", (x1, y2 + 20 + 22 * n),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, cfg.COLOR_SOSPECHA, 2, cv2.LINE_AA)
+        for n, (tipo, valor) in enumerate(memoria.barras_evidencia(ids[i])):
+            cv2.putText(frame, f"[Evidencia {tipo}: {valor * 100:.0f}%]", (x1, y2 + 20 + 22 * n),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, cfg.COLOR_EVIDENCIA, 2, cv2.LINE_AA)
     return frame
 
 
-def dibujar_esqueletos(frame, resultado, ids: list, posturas: list):
+def dibujar_esqueletos(frame, resultado, ids: list, posturas: list, memoria):
     """Esqueleto de cada persona: color del estado de riesgo, o rojo si la postura alerta."""
     if resultado.keypoints is None or resultado.keypoints.xy.numel() == 0:
         return frame
@@ -65,7 +64,7 @@ def dibujar_esqueletos(frame, resultado, ids: list, posturas: list):
 
     for i, (pts, conf) in enumerate(zip(puntos, confianzas)):
         postura_alerta = i < len(posturas) and posturas[i]
-        estado_actual = estado.estado_de(ids[i])
+        estado_actual = memoria.estado_de(ids[i])
         if estado_actual in cfg.ESTADOS_VISUALES:   # Estado de riesgo: prioridad sobre la postura
             color_hueso = color_punto = cfg.ESTADOS_VISUALES[estado_actual]["color"]
         else:
@@ -91,13 +90,6 @@ def dibujar_armamento(frame, detecciones: list):
             color, texto = cfg.COLOR_OBJ_ARMA_BLANCA, cfg.TEXTO_OBJ_ARMA_BLANCA
         prefijo = f"[ID: {id_track}] " if id_track is not None else ""
         dibujar_caja(frame, xyxy, color, f"{prefijo}{nombre} {confianza * 100:.0f}%", texto)
-    return frame
-
-
-def dibujar_gorras(frame, detecciones: list):
-    """detecciones: [(xyxy, nombre, confianza)]."""
-    for xyxy, nombre, confianza in detecciones:
-        dibujar_caja(frame, xyxy, cfg.COLOR_SOSPECHOSO, f"{nombre} {confianza * 100:.0f}%")
     return frame
 
 

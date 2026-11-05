@@ -4,39 +4,39 @@ config.py - Configuración central del sistema de vigilancia.
 Solo contiene constantes (sin lógica ni estado): rutas, modelos, umbrales,
 diccionarios de clases, colores BGR y textos de alerta. Todos los demás módulos
 importan desde aquí, de modo que ajustar el comportamiento no exige tocar código.
+La única "lógica" es la detección de hardware, que fija el dispositivo por defecto.
 """
 
+import torch
+
 # ------------------------------------------------------------------ Video
-RUTA_VIDEO = "videos/armas/robo.mp4"
-RUTA_VIDEO_RESPALDO = "test.mp4"  # Se usa si RUTA_VIDEO no existe (p. ej. subcarpeta vacía)
+RUTA_VIDEO = 0  # 0 = webcam por defecto. Sobrescribible con --video (ruta de archivo o índice)
+RUTA_VIDEO_RESPALDO = "test.mp4"  # Se usa si RUTA_VIDEO es un archivo que no existe
 CARPETAS_VIDEO = ("videos/multitud", "videos/peleas", "videos/armas")
 NOMBRE_VENTANA = "Vigilancia Dron - YOLO (q para salir)"
 
 # ------------------------------------------------------------------ Hardware / rendimiento
-DISPOSITIVO = 0              # GPU NVIDIA #0; usar "cpu" para forzar CPU
-PRECISION_INFERENCIA = 16    # FP16 en GPU (equivale a half=True); None = FP32
+DISPOSITIVO = 0 if torch.cuda.is_available() else "cpu"  # Autodetección; sobrescribible con --device
+PRECISION_INFERENCIA = 16    # FP16 solo en GPU (en CPU se ignora y se usa FP32); None = FP32
 TAMANO_IMAGEN = 640          # imgsz del motor principal (postura)
-TAMANO_IMAGEN_AUX = 480      # imgsz de los motores auxiliares (gorras, armamento)
+TAMANO_IMAGEN_AUX = 480      # imgsz del motor auxiliar (armamento)
 UMBRAL_IOU = 0.45            # NMS: suprime cajas duplicadas/solapadas
-SALTO_FOTOGRAMAS = 2         # Modelos auxiliares (gorras, armamento) corren cada N fotogramas
+SALTO_FOTOGRAMAS = 2         # El modelo de armamento corre cada N fotogramas
 FPS_MAXIMOS = 60             # Tope de procesamiento (objetivo: 720p a 60 FPS)
-NUM_HILOS = 3                # Un hilo por motor: Postura, Gorras, Armamento
+NUM_HILOS = 2                # Un hilo por motor: Postura, Armamento
 DEPURAR_CLASES = False        # Imprime en terminal el nombre de clase de cada detección de armamento
 
-# ------------------------------------------------------------------ Modelos (3 motores)
+# ------------------------------------------------------------------ Modelos (2 motores)
 MODELO_POSTURA = "yolov8n-pose.pt"        # Obligatorio. Nano para liberar GPU
-MODELO_GORRAS = "modelos/gorras.pt"       # Opcional: si falta, se desactiva
 MODELO_ARMAMENTO = "modelos/cuchillos.pt"  # Opcional: detecta armas de fuego Y armas blancas
 
 UMBRAL_CONFIANZA_POSTURA = 0.35
-UMBRAL_CONFIANZA_GORRAS = 0.35
 UMBRAL_CONFIANZA_ARMAMENTO = 0.30  # Bajo a propósito: captura armas parcialmente ocultas
 UMBRAL_KEYPOINT = 0.5              # Confianza mínima para usar/dibujar un keypoint
 
 # ------------------------------------------------------------------ Clases (en minúsculas, sin solaparse)
 CLASES_ARMA_FUEGO = {"gun", "pistol", "firearm", "rifle", "handgun"}
 CLASES_CUCHILLO = {"knife", "blade", "machete", "dagger", "sword"}
-CLASES_GORRA = {"hat", "cap", "baseball cap", "0"}  # "0": modelos single-class
 
 # ------------------------------------------------------------------ Postura (COCO 17 keypoints)
 # 0 nariz, 1-2 ojos, 3-4 orejas, 5-6 hombros, 7-8 codos, 9-10 muñecas,
@@ -51,58 +51,56 @@ ESQUELETO = [
 ]
 
 # ------------------------------------------------------------------ Evidencia acumulada
-UMBRAL_ASOCIACION_ARMA = 0.80     # Suma de confianzas para confirmar arma de fuego
+UMBRAL_ASOCIACION_ARMA = 0.80      # Evidencia acumulada para confirmar arma de fuego
 UMBRAL_ASOCIACION_CUCHILLO = 0.80  # ... arma blanca
-UMBRAL_ASOCIACION_GORRA = 0.80    # ... sospechoso por gorra
-
 
 # ------------------------------------------------------------------ Decaimiento de evidencia
-# Una "ronda" = una inferencia de los modelos auxiliares (cada SALTO_FOTOGRAMAS fotogramas)
+# Una "ronda" = una inferencia del modelo de armamento (cada SALTO_FOTOGRAMAS fotogramas)
 RONDAS_GRACIA_EVIDENCIA = 6     # Rondas sin nueva evidencia antes de empezar a decaer
-DECAIMIENTO_EVIDENCIA = 0.15    # Confianza que se resta por ronda una vez agotada la gracia
+DECAIMIENTO_EVIDENCIA = 0.15    # Evidencia que se resta por ronda una vez agotada la gracia
 
-# Armas: incremento FIJO por ronda de contacto (muñeca dentro del radio), sin usar la confianza
-# de YOLO. Con umbral 0.80: 0.15 x 6 = 0.90 -> 6 rondas de contacto para confirmar (5 = 0.75 no basta).
+# Incremento FIJO por ronda de contacto (muñeca dentro del radio), sin usar la confianza de YOLO.
+# Con umbral 0.80: 0.15 x 6 = 0.90 -> 6 rondas de contacto para confirmar (5 = 0.75 no basta).
 INCREMENTO_FIJO_ARMA_FUEGO = 0.15
 INCREMENTO_FIJO_ARMA_BLANCA = 0.15
-# Gorras: se suma max(confianza, piso)
-INCREMENTO_MIN_GORRA = 0.25
-RONDAS_AMNISTIA = 12            # Rondas sin señal del objeto antes de degradar un estado confirmado
 RONDAS_AMNISTIA_GLOBAL = 100    # Rondas sin NINGÚN arma en escena antes de apagar la alerta global
 DISTANCIA_MAX_MUNECA_ARMA = 0.12  # Máx. distancia muñeca-arma, en alturas de persona (0.12 ≈ 12 % de su altura)
 
 # ------------------------------------------------------------------ Estados (matriz de riesgo)
-ESTADO_SOSPECHOSO = "SOSPECHOSO"
-ESTADO_ARMA_BLANCA = "DELINCUENTE_ARMA_BLANCA"
-ESTADO_ARMA_FUEGO = "DELINCUENTE_ARMA_FUEGO"
+ESTADO_ARMA_BLANCA = "ARMA_BLANCA"
+ESTADO_ARMA_FUEGO = "ARMA_FUEGO"
 # Prioridad numérica: un estado solo puede ser sobrescrito por otro de mayor prioridad
 PRIORIDAD_ESTADOS = {
-    ESTADO_SOSPECHOSO: 1,
-    ESTADO_ARMA_BLANCA: 2,
-    ESTADO_ARMA_FUEGO: 3,
+    ESTADO_ARMA_BLANCA: 1,
+    ESTADO_ARMA_FUEGO: 2,
 }
+# Parámetros de confirmación por estado: (umbral, incremento fijo por ronda)
+PARAMETROS_ESTADO = {
+    ESTADO_ARMA_FUEGO: (UMBRAL_ASOCIACION_ARMA, INCREMENTO_FIJO_ARMA_FUEGO),
+    ESTADO_ARMA_BLANCA: (UMBRAL_ASOCIACION_CUCHILLO, INCREMENTO_FIJO_ARMA_BLANCA),
+}
+# Tipo devuelto por vision.clasificar_armamento -> estado
+ESTADO_POR_TIPO_ARMA = {"fuego": ESTADO_ARMA_FUEGO, "blanca": ESTADO_ARMA_BLANCA}
 
 # ------------------------------------------------------------------ Colores (BGR)
 COLOR_CAJA = (0, 255, 0)           # Persona sin alertas
 COLOR_HUESO = (255, 0, 255)        # Magenta
 COLOR_KEYPOINT = (0, 255, 255)
-COLOR_ALERTA = (0, 0, 255)         # Alerta de postura (manos arriba)
-COLOR_SOSPECHA = (0, 255, 255)     # Texto de las barras [Sospecha ...]
-COLOR_SOSPECHOSO = (0, 255, 255)   # Amarillo
+COLOR_ALERTA = (0, 0, 255)         # Alerta de postura (manos alzadas, demo)
+COLOR_EVIDENCIA = (0, 255, 255)    # Texto de las barras [Evidencia ...]
 COLOR_ARMA_BLANCA_CONFIRMADA = (255, 0, 0)  # Azul puro
 COLOR_ARMADO = (0, 0, 255)         # Rojo puro
 COLOR_OBJ_ARMA_FUEGO = (0, 165, 255)   # Naranja: caja del objeto arma de fuego
 COLOR_OBJ_ARMA_BLANCA = (0, 128, 0)  # Verde Oscuro: caja del objeto arma blanca
 
 # ------------------------------------------------------------------ Textos
-TEXTO_POSTURA = "[ ALERTA: AMENAZA ]"
+TEXTO_POSTURA = "Postura: Manos alzadas (demo)"
 TEXTO_OBJ_ARMA_FUEGO = "[ ALERTA: ARMA DE FUEGO ]"
 TEXTO_OBJ_ARMA_BLANCA = "[ ALERTA: ARMA BLANCA ]"
+TEXTO_ALERTA_ARMA = "ALERTA: ARMA DETECTADA - REVISIÓN HUMANA"
 
 # Semáforo visual por estado de persona: color de caja/esqueleto y texto
 ESTADOS_VISUALES = {
-    ESTADO_SOSPECHOSO: {"color": COLOR_SOSPECHOSO, "texto": "[ALERTA: SUJETO CON GORRA]"},
-    ESTADO_ARMA_BLANCA: {"color": COLOR_ARMA_BLANCA_CONFIRMADA,
-                         "texto": "[ALERTA: ARMA BLANCA CONFIRMADA]"},
-    ESTADO_ARMA_FUEGO: {"color": COLOR_ARMADO, "texto": "[DELINCUENTE ARMADO CONFIRMADO]"},
+    ESTADO_ARMA_BLANCA: {"color": COLOR_ARMA_BLANCA_CONFIRMADA, "texto": TEXTO_ALERTA_ARMA},
+    ESTADO_ARMA_FUEGO: {"color": COLOR_ARMADO, "texto": TEXTO_ALERTA_ARMA},
 }
