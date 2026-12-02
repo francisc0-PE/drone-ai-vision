@@ -1,0 +1,531 @@
+{
+  "asalto_f00025.jpg": {
+    "estado": "con_arma",
+    "cajas": [
+      {
+        "clase": "pistola",
+        "xyxy": [
+          1544,
+          189,
+          1827,
+          396
+        ]
+      },
+      {
+        "clase": "pistola",
+        "xyxy": [
+          1219,
+          332,
+          1404,
+          655
+        ]
+      }
+    ]
+  },
+  "asalto_f00251.jpg": {
+    "estado": "con_arma",
+    "cajas": [
+      {
+        "clase": "pistola",
+        "xyxy": [
+          717,
+          245,
+          1197,
+          551
+        ]
+      },
+      {
+        "clase": "pistola",
+        "xyxy": [
+          1223,
+          215,
+          1547,
+          508
+        ]
+      }
+    ]
+  },
+  "asalto_f00478.jpg": {
+    "estado": "sin_arma",
+    "cajas": []
+  },
+  "chef_f00070.jpg": {
+    "estado": "con_arma",
+    "cajas": [
+      {
+        "clase": "cuchillo",
+        "xyxy": [
+          58,
+          542,
+          204,
+          648
+        ]
+      }
+    ]
+  },
+  "chef_f00703.jpg": {
+    "estado": "con_arma",
+    "cajas": [
+      {
+        "clase": "cuchillo",
+        "xyxy": [
+          199,
+          578,
+          318,
+          771
+        ]
+      }
+    ]
+  },
+  "chef_f01336.jpg": {
+    "estado": "con_arma",
+    "cajas": [
+      {
+        "clase": "cuchillo",
+        "xyxy": [
+          153,
+          594,
+          219,
+          737
+        ]
+      }
+    ]
+  },
+  "desfile_f00043.jpg": {
+    "estado": "con_arma",
+    "cajas": [
+      {
+        "clase": "pistola",
+        "xyxy": [
+          355,
+          617,
+          426,
+          842
+        ]
+      },
+      {
+        "clase": "pistola",
+        "xyxy": [
+          502,
+          622,
+          556,
+          756
+        ]
+      },
+      {
+        "clase": "pistola",
+        "xyxy": [
+          572,
+          612,
+          639,
+          708
+        ]
+      },
+      {
+        "clase": "pistola",
+        "xyxy": [
+          270,
+          625,
+          301,
+          769
+        ]
+      },
+      {
+        "clase": "pistola",
+        "xyxy": [
+          206,
+          622,
+          250,
+          778
+        ]
+      },
+      {
+        "clase": "pistola",
+        "xyxy": [
+          174,
+          612,
+          208,
+          702
+        ]
+      },
+      {
+        "clase": "pistola",
+        "xyxy": [
+          133,
+          602,
+          170,
+          707
+        ]
+      },
+      {
+        "clase": "pistola",
+        "xyxy": [
+          87,
+          610,
+          128,
+          697
+        ]
+      },
+      {
+        "clase": "pistola",
+        "xyxy": [
+          47,
+          583,
+          77,
+          681
+        ]
+      },
+      {
+        "clase": "pistola",
+        "xyxy": [
+          650,
+          602,
+          711,
+          693
+        ]
+      }
+    ]
+  },
+  "desfile_f00438.jpg": {
+    "estado": "con_arma",
+    "cajas": [
+      {
+        "clase": "pistola",
+        "xyxy": [
+          517,
+          690,
+          645,
+          1054
+        ]
+      },
+      {
+        "clase": "pistola",
+        "xyxy": [
+          219,
+          680,
+          360,
+          937
+        ]
+      }
+    ]
+  },
+  "desfile_f00833.jpg": {
+    "estado": "con_arma",
+    "cajas": [
+      {
+        "clase": "pistola",
+        "xyxy": [
+          372,
+          764,
+          524,
+          1010
+        ]
+      },
+      {
+        "clase": "pistola",
+        "xyxy": [
+          567,
+          776,
+          638,
+          968
+        ]
+      }
+    ]
+  },
+  "knifecombo_f00088.jpg": {
+    "estado": "con_arma",
+    "cajas": [
+      {
+        "clase": "cuchillo",
+        "xyxy": [
+          231,
+          712,
+          292,
+          761
+        ]
+      }
+    ]
+  },
+  "knifecombo_f00882.jpg": {
+    "estado": "con_arma",
+    "cajas": [
+      {
+        "clase": "cuchillo",
+        "xyxy": [
+          387,
+          790,
+          497,
+          842
+        ]
+      }
+    ]
+  },
+  "knifecombo_f01676.jpg": {
+    "estado": "con_arma",
+    "cajas": [
+      {
+        "clase": "cuchillo",
+        "xyxy": [
+          235,
+          715,
+          275,
+          759
+        ]
+      }
+    ]
+  },
+  "knifetrain_f00019.jpg": {
+    "estado": "sin_arma",
+    "cajas": []
+  },
+  "knifetrain_f00193.jpg": {
+    "estado": "sin_arma",
+    "cajas": []
+  },
+  "knifetrain_f00366.jpg": {
+    "estado": "con_arma",
+    "cajas": [
+      {
+        "clase": "cuchillo",
+        "xyxy": [
+          35,
+          634,
+          218,
+          786
+        ]
+      }
+    ]
+  },
+  "knifetrain2_f00042.jpg": {
+    "estado": "con_arma",
+    "cajas": [
+      {
+        "clase": "cuchillo",
+        "xyxy": [
+          490,
+          269,
+          541,
+          366
+        ]
+      }
+    ]
+  },
+  "knifetrain2_f00422.jpg": {
+    "estado": "con_arma",
+    "cajas": [
+      {
+        "clase": "cuchillo",
+        "xyxy": [
+          789,
+          30,
+          834,
+          92
+        ]
+      }
+    ]
+  },
+  "knifetrain2_f00801.jpg": {
+    "estado": "descartado",
+    "cajas": []
+  },
+  "robo_f00193.jpg": {
+    "estado": "con_arma",
+    "cajas": [
+      {
+        "clase": "pistola",
+        "xyxy": [
+          844,
+          386,
+          907,
+          443
+        ]
+      }
+    ]
+  },
+  "robo_f01939.jpg": {
+    "estado": "sin_arma",
+    "cajas": []
+  },
+  "robo_f03685.jpg": {
+    "estado": "dudoso",
+    "cajas": []
+  },
+  "robocoche_f00112.jpg": {
+    "estado": "sin_arma",
+    "cajas": []
+  },
+  "robocoche_f01122.jpg": {
+    "estado": "dudoso",
+    "cajas": []
+  },
+  "robocoche_f02132.jpg": {
+    "estado": "sin_arma",
+    "cajas": []
+  },
+  "robocuchillo_f00064.jpg": {
+    "estado": "con_arma",
+    "cajas": [
+      {
+        "clase": "cuchillo",
+        "xyxy": [
+          417,
+          450,
+          457,
+          495
+        ]
+      }
+    ]
+  },
+  "robocuchillo_f00645.jpg": {
+    "estado": "sin_arma",
+    "cajas": []
+  },
+  "robocuchillo_f01226.jpg": {
+    "estado": "con_arma",
+    "cajas": [
+      {
+        "clase": "cuchillo",
+        "xyxy": [
+          1,
+          461,
+          74,
+          682
+        ]
+      }
+    ]
+  },
+  "SWAT_f00013.jpg": {
+    "estado": "con_arma",
+    "cajas": [
+      {
+        "clase": "pistola",
+        "xyxy": [
+          340,
+          561,
+          840,
+          1080
+        ]
+      },
+      {
+        "clase": "pistola",
+        "xyxy": [
+          604,
+          491,
+          946,
+          1036
+        ]
+      },
+      {
+        "clase": "pistola",
+        "xyxy": [
+          1021,
+          551,
+          1477,
+          1080
+        ]
+      },
+      {
+        "clase": "pistola",
+        "xyxy": [
+          1470,
+          462,
+          1854,
+          1079
+        ]
+      }
+    ]
+  },
+  "SWAT_f00132.jpg": {
+    "estado": "con_arma",
+    "cajas": [
+      {
+        "clase": "pistola",
+        "xyxy": [
+          959,
+          579,
+          1553,
+          1080
+        ]
+      },
+      {
+        "clase": "pistola",
+        "xyxy": [
+          1543,
+          508,
+          1920,
+          1065
+        ]
+      },
+      {
+        "clase": "pistola",
+        "xyxy": [
+          144,
+          603,
+          641,
+          1080
+        ]
+      },
+      {
+        "clase": "pistola",
+        "xyxy": [
+          508,
+          572,
+          881,
+          1080
+        ]
+      }
+    ]
+  },
+  "SWAT_f00251.jpg": {
+    "estado": "dudoso",
+    "cajas": []
+  },
+  "basket_f00021.jpg": {
+    "estado": "sin_arma",
+    "cajas": []
+  },
+  "basket_f00148.jpg": {
+    "estado": "sin_arma",
+    "cajas": []
+  },
+  "basket_f00275.jpg": {
+    "estado": "sin_arma",
+    "cajas": []
+  },
+  "basket_f00402.jpg": {
+    "estado": "sin_arma",
+    "cajas": []
+  },
+  "NBA_f00014.jpg": {
+    "estado": "sin_arma",
+    "cajas": []
+  },
+  "NBA_f00099.jpg": {
+    "estado": "sin_arma",
+    "cajas": []
+  },
+  "NBA_f00185.jpg": {
+    "estado": "sin_arma",
+    "cajas": []
+  },
+  "NBA_f00270.jpg": {
+    "estado": "sin_arma",
+    "cajas": []
+  },
+  "personas-pasillo_f00016.jpg": {
+    "estado": "sin_arma",
+    "cajas": []
+  },
+  "personas-pasillo_f00115.jpg": {
+    "estado": "sin_arma",
+    "cajas": []
+  },
+  "personas-pasillo_f00215.jpg": {
+    "estado": "sin_arma",
+    "cajas": []
+  },
+  "personas-pasillo_f00314.jpg": {
+    "estado": "sin_arma",
+    "cajas": []
+  }
+}

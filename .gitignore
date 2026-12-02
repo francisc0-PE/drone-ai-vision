@@ -24,6 +24,7 @@ env/
 *.engine
 *.onnx
 *.torchscript
+*.h5
 
 # Salidas de Ultralytics
 runs/
@@ -33,3 +34,12 @@ runs/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Fotogramas de evaluación (salen de videos con copyright)
+dataset/fotogramas/
+
+# Datos de entrenamiento descargados (pesados, con licencia propia)
+dataset_entrenamiento/
+
+# Registro local de alertas y capturas sensibles
+alertas/

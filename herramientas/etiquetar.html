@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Etiquetar fotogramas</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; height: 100dvh; display: flex; flex-direction: column;
+    background: #151a20; color: #eff2f4; font: 1rem/1.4 system-ui, sans-serif }
+  header, footer { padding: .65rem 1rem; background: #222931; color: #eff2f4 }
+  header, nav { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem 1rem }
+  h1 { margin: 0 auto 0 0; font-size: 1.2rem }
+  progress { width: 8rem; accent-color: #73d6ab }
+  main { flex: 1; min-height: 0; display: grid; place-items: center; container-type: size }
+  canvas { width: auto; height: auto; max-width: 100cqw; max-height: 100cqh;
+    touch-action: none; cursor: crosshair }
+  nav { gap: .4rem }
+  button { background: #303b47; color: #eff2f4; border: 1px solid #667480;
+    border-radius: .3rem; padding: .4rem .65rem; font: inherit; cursor: pointer }
+  button:focus-visible { outline: 2px solid white }
+  button[aria-pressed="true"] { border-color: currentColor; box-shadow: inset 0 -2px currentColor }
+  [data-tecla="p"] { color: #74ddff } [data-tecla="c"] { color: #ffc067 }
+  p { margin: .35rem 0 } #aviso { color: #ffda96 }
+</style>
+<header>
+  <h1>Etiquetar fotogramas</h1>
+  <span id="cuenta">Cargando…</span><progress id="progreso" value="0" max="1"></progress>
+</header>
+<main><canvas id="lienzo" hidden aria-label="Fotograma para dibujar cajas"></canvas></main>
+<footer>
+  <strong id="nombre"></strong>
+  <p id="detalle"></p>
+  <nav aria-label="Acciones y atajos de teclado">
+    <button data-tecla="p" aria-pressed="true">P · Pistola</button>
+    <button data-tecla="c" aria-pressed="false">C · Cuchillo</button>
+    <button data-tecla="z">Z · Deshacer</button>
+    <button data-tecla="enter">Enter · Con arma</button>
+    <button data-tecla="s">S · Sin arma</button>
+    <button data-tecla="d">D · Dudoso</button>
+    <button data-tecla="x">X · Descartado</button>
+    <button data-tecla="arrowleft" aria-label="Anterior sin guardar">←</button>
+    <button data-tecla="arrowright" aria-label="Siguiente sin guardar">→</button>
+  </nav>
+  <p>Arrastra para dibujar. Al marcar un estado, guardas y avanzas. Las flechas navegan sin guardar.</p>
+  <span id="aviso" role="status"></span>
+</footer>
+<script>
+"use strict";
+const elemento = id => document.getElementById(id);
+const lienzo = elemento("lienzo"), pincel = lienzo.getContext("2d");
+const colores = {pistola: "#74ddff", cuchillo: "#ffc067"};
+const estados = {enter: "con_arma", s: "sin_arma", d: "dudoso", x: "descartado"};
+let manifiesto = [], etiquetas = {}, indice = 0, clase = "pistola";
+let imagen = null, cajas = [], inicio = null, borrador = null, guardando = false;
+
+function pintar() {
+  if (!imagen) return;
+  pincel.drawImage(imagen, 0, 0);
+  const escala = lienzo.width / (lienzo.clientWidth || lienzo.width);
+  pincel.lineWidth = 2 * escala;
+  for (const caja of borrador ? [...cajas, borrador] : cajas) {
+    const [x1, y1, x2, y2] = caja.xyxy;
+    pincel.strokeStyle = colores[caja.clase];
+    pincel.strokeRect(x1, y1, x2 - x1, y2 - y1);
+  }
+}
+
+function actualizarProgreso() {
+  const total = manifiesto.length;
+  const hechos = manifiesto.filter(fila => etiquetas[fila.archivo]).length;
+  elemento("cuenta").textContent = hechos + " de " + total + " etiquetados";
+  elemento("progreso").max = total || 1;
+  elemento("progreso").value = hechos;
+}
+
+async function mostrar(posicion) {
+  indice = posicion;
+  const fila = manifiesto[indice], guardada = etiquetas[fila.archivo];
+  imagen = inicio = borrador = null;
+  lienzo.hidden = true;
+  cajas = guardada ? guardada.cajas.slice() : [];
+  elemento("nombre").textContent = fila.video + " · " + fila.archivo;
+  const estado = guardada ? guardada.estado.replace("_", " ") : "pendiente";
+  elemento("detalle").textContent = "Grupo de origen: " + fila.grupo +
+    " (solo una pista, tú decides). Estado guardado: " + estado + ".";
+  elemento("aviso").textContent = "";
+  const nueva = new Image();
+  nueva.src = "/img/" + encodeURIComponent(fila.archivo);
+  try {
+    await nueva.decode();
+    if (indice !== posicion) return;
+    imagen = nueva;
+    lienzo.width = nueva.naturalWidth;
+    lienzo.height = nueva.naturalHeight;
+    lienzo.hidden = false;
+    pintar();
+  } catch {
+    if (indice === posicion) elemento("aviso").textContent = "No se pudo cargar la imagen.";
+  }
+}
+
+function punto(evento) {
+  const borde = lienzo.getBoundingClientRect();
+  const limitar = (valor, maximo) => Math.max(0, Math.min(maximo, Math.round(valor)));
+  return [limitar((evento.clientX - borde.left) * lienzo.width / borde.width, lienzo.width),
+          limitar((evento.clientY - borde.top) * lienzo.height / borde.height, lienzo.height)];
+}
+
+lienzo.onpointerdown = evento => {
+  if (!imagen || guardando || evento.button !== 0 || !evento.isPrimary) return;
+  inicio = punto(evento);
+  lienzo.setPointerCapture(evento.pointerId);
+};
+function trazar(evento) {
+  const [x, y] = punto(evento), [a, b] = inicio;
+  return {clase, xyxy: [Math.min(a, x), Math.min(b, y), Math.max(a, x), Math.max(b, y)]};
+}
+lienzo.onpointermove = evento => {
+  if (!inicio || !evento.isPrimary) return;
+  borrador = trazar(evento);
+  pintar();
+};
+lienzo.onpointerup = evento => {
+  if (!inicio || !evento.isPrimary) return;
+  const caja = trazar(evento), [x1, y1, x2, y2] = caja.xyxy;
+  if (x1 < x2 && y1 < y2) cajas.push(caja);
+  inicio = borrador = null;
+  pintar();
+};
+lienzo.onpointercancel = () => { inicio = borrador = null; pintar(); };
+window.addEventListener("resize", pintar);
+
+async function actuar(tecla) {
+  if (guardando || !manifiesto.length || inicio) return;
+  if (tecla === "arrowleft" || tecla === "arrowright") {
+    const destino = indice + (tecla === "arrowleft" ? -1 : 1);
+    if (destino >= 0 && destino < manifiesto.length) mostrar(destino);
+    return;
+  }
+  if (tecla === "p" || tecla === "c") {
+    clase = tecla === "p" ? "pistola" : "cuchillo";
+    for (const boton of document.querySelectorAll("[aria-pressed]"))
+      boton.setAttribute("aria-pressed", boton.dataset.tecla === tecla);
+    return;
+  }
+  if (!imagen) return;
+  if (tecla === "z") { cajas.pop(); pintar(); return; }
+  const estado = estados[tecla];
+  if (estado === "con_arma" && !cajas.length) {
+    elemento("aviso").textContent = "Dibuja al menos una caja para guardar como con arma.";
+    return;
+  }
+  const archivo = manifiesto[indice].archivo;
+  guardando = true;
+  try {
+    const respuesta = await fetch("/api/etiqueta", {method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({archivo, estado, cajas: estado === "con_arma" ? cajas : []})});
+    const dato = await respuesta.json();
+    if (!respuesta.ok) throw new Error(dato.error);
+    etiquetas[archivo] = dato;
+    actualizarProgreso();
+    let destino = indice + 1;
+    if (destino === manifiesto.length) destino = manifiesto.findIndex(f => !etiquetas[f.archivo]);
+    await mostrar(destino < 0 ? indice : destino);
+    if (destino < 0) elemento("aviso").textContent = "Todos los fotogramas están etiquetados.";
+  } catch (error) {
+    elemento("aviso").textContent = "No se pudo guardar. " + error.message;
+  } finally { guardando = false; }
+}
+
+const botones = [...document.querySelectorAll("button[data-tecla]")];
+for (const boton of botones) boton.onclick = () => actuar(boton.dataset.tecla);
+document.onkeydown = evento => {
+  const tecla = evento.key.toLowerCase();
+  if (evento.ctrlKey || evento.metaKey || evento.altKey ||
+      !botones.some(b => b.dataset.tecla === tecla)) return;
+  evento.preventDefault();
+  if (!evento.repeat) actuar(tecla);
+};
+
+async function abrir() {
+  try {
+    const respuesta = await fetch("/api/datos");
+    if (!respuesta.ok) throw new Error();
+    ({manifiesto, etiquetas} = await respuesta.json());
+    actualizarProgreso();
+    if (manifiesto.length) await mostrar(Math.max(0, manifiesto.findIndex(f => !etiquetas[f.archivo])));
+    else elemento("aviso").textContent = "El manifiesto está vacío.";
+  } catch {
+    elemento("aviso").textContent = "No se pudieron cargar los datos. Comprueba el manifiesto.";
+  }
+}
+abrir();
+</script>
+</html>

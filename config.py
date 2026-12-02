@@ -4,31 +4,55 @@ config.py - Configuración central del sistema de vigilancia.
 Solo contiene constantes (sin lógica ni estado): rutas, modelos, umbrales,
 diccionarios de clases, colores BGR y textos de alerta. Todos los demás módulos
 importan desde aquí, de modo que ajustar el comportamiento no exige tocar código.
-La única "lógica" es la detección de hardware, que fija el dispositivo por defecto.
+La única "lógica" es la detección de hardware, que fija el dispositivo y los hilos por defecto.
 """
+
+import os
 
 import torch
 
 # ------------------------------------------------------------------ Video
 RUTA_VIDEO = 0  # 0 = webcam por defecto. Sobrescribible con --video (ruta de archivo o índice)
-RUTA_VIDEO_RESPALDO = "test.mp4"  # Se usa si RUTA_VIDEO es un archivo que no existe
 CARPETAS_VIDEO = ("videos",)
-NOMBRE_VENTANA = "Vigilancia Dron - YOLO (q para salir)"
+SEGUNDOS_LATIDO = 10  # Intervalo entre informes de FPS en modo sin ventana.
+ESPERA_RECONEXION = 2.0  # Segundos entre reintentos de apertura de un stream.
+# Las capturas contienen imágenes de personas, datos sensibles: guardarlas solo en local y borrarlas según la normativa de privacidad aplicable.
+CARPETA_ALERTAS = "alertas"
+NOMBRE_VENTANA = "Vigilancia Dron - YOLO (q salir, d descartar alerta)"
 
 # ------------------------------------------------------------------ Hardware / rendimiento
 DISPOSITIVO = 0 if torch.cuda.is_available() else "cpu"  # Autodetección; sobrescribible con --device
 PRECISION_INFERENCIA = 16    # FP16 solo en GPU (en CPU se ignora y se usa FP32); None = FP32
 TAMANO_IMAGEN = 640          # imgsz del motor principal (postura)
-TAMANO_IMAGEN_AUX = 480      # imgsz del motor auxiliar (armamento)
+TAMANO_IMAGEN_AUX = 480      # imgsz del motor auxiliar (armamento), aplicado a CADA recorte de persona
+RECORTE_MARGEN = 0.25        # Margen extra (fracción de la caja) al recortar a cada persona: cubre brazos extendidos
+MAX_AREA_ARMA = 0.25         # Un arma no puede ocupar más de esta fracción del área de su persona (descarta falsos positivos gigantes)
+MAX_RECORTES = 6            # Máx. personas analizadas por ronda (las más grandes = las más cercanas)
 UMBRAL_IOU = 0.45            # NMS: suprime cajas duplicadas/solapadas
-SALTO_FOTOGRAMAS = 2         # El modelo de armamento corre cada N fotogramas
-FPS_MAXIMOS = 60             # Tope de procesamiento (objetivo: 720p a 60 FPS)
-NUM_HILOS = 2                # Un hilo por motor: Postura, Armamento
+SALTO_FOTOGRAMAS = 2         # El modelo de armamento corre cada N iteraciones de la IA
+FPS_MAXIMOS = 30             # Tope de FPS del video mostrado (cámara del dron: 720p a 30 FPS)
+RESOLUCION_MAXIMA = (1280, 720)  # 720p como la cámara del dron: las fuentes mayores se reducen
+# Hilos de inferencia en CPU: deja núcleos libres al video y al audio. Medido en un Ryzen 5 5600: de 3 a 6
+# hilos la IA rinde igual (~15 FPS), así que 4 basta; en equipos pequeños, como mucho la mitad de los hilos
+HILOS_IA = max(1, min(4, (os.cpu_count() or 2) // 2))
 DEPURAR_CLASES = False        # Imprime en terminal el nombre de clase de cada detección de armamento
 
 # ------------------------------------------------------------------ Modelos (2 motores)
 MODELO_POSTURA = "yolov8n-pose.pt"        # Obligatorio. Nano para liberar GPU
-MODELO_ARMAMENTO = "modelos/cuchillos.pt"  # Opcional: detecta armas de fuego Y armas blancas
+# Opcional: pistol + knife. No se incluye en el repo: se genera con herramientas/entrenar.py
+# (ver docs/GUIA.md). Si el archivo no existe, la detección de armas se desactiva con un aviso.
+MODELO_ARMAMENTO = "modelos/armas_granada_v1.pt"
+
+# ------------------------------------------------------------------ Oído (YAMNet especializado en disparos)
+# Pesos oficiales de Google (Apache-2.0): si faltan se descargan solos y siempre se verifica su SHA-256
+MODELO_OIDO = "modelos/yamnet.h5"
+# Clases de AudioSet (índices de YAMNet) que cuentan como disparo
+CLASES_DISPARO = {421: "Gunshot, gunfire", 422: "Machine gun", 423: "Fusillade", 424: "Artillery fire"}
+UMBRAL_DISPARO = 0.30           # Puntuación mínima (la mayor de CLASES_DISPARO) para avisar
+SEGUNDOS_ENTRE_ESCUCHAS = 0.25  # Cada cuánto se analizan los últimos 0,975 s de audio
+SEGUNDOS_AVISO_DISPARO = 3.0    # Duración del aviso; mientras dura no se registra otro disparo
+FRECUENCIA_ALTAVOZ = 48000      # Hz del sonido de la demo (el oído usa su propia copia a 16 kHz)
+ESTADO_DISPARO = "DISPARO"      # Estado del evento "disparo" en alertas.jsonl
 
 UMBRAL_CONFIANZA_POSTURA = 0.35
 UMBRAL_CONFIANZA_ARMAMENTO = 0.30  # Bajo a propósito: captura armas parcialmente ocultas
@@ -98,6 +122,8 @@ TEXTO_POSTURA = "Postura: Manos alzadas (demo)"
 TEXTO_OBJ_ARMA_FUEGO = "[ ALERTA: ARMA DE FUEGO ]"
 TEXTO_OBJ_ARMA_BLANCA = "[ ALERTA: ARMA BLANCA ]"
 TEXTO_ALERTA_ARMA = "ALERTA: ARMA DETECTADA - REVISIÓN HUMANA"
+TEXTO_DISPARO = "DISPARO DETECTADO (audio)"  # Sin tildes: OpenCV no las dibuja
+COLOR_DISPARO = (0, 0, 255)                  # Rojo puro: fondo del aviso de disparo
 
 # Semáforo visual por estado de persona: color de caja/esqueleto y texto
 ESTADOS_VISUALES = {

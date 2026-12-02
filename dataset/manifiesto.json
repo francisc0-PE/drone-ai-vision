@@ -1,0 +1,338 @@
+[
+  {
+    "archivo": "asalto_f00025.jpg",
+    "video": "armas/asalto.mp4",
+    "indice": 25,
+    "ancho": 1920,
+    "alto": 1080,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "asalto_f00251.jpg",
+    "video": "armas/asalto.mp4",
+    "indice": 251,
+    "ancho": 1920,
+    "alto": 1080,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "asalto_f00478.jpg",
+    "video": "armas/asalto.mp4",
+    "indice": 478,
+    "ancho": 1920,
+    "alto": 1080,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "chef_f00070.jpg",
+    "video": "armas/chef.mp4",
+    "indice": 70,
+    "ancho": 576,
+    "alto": 1024,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "chef_f00703.jpg",
+    "video": "armas/chef.mp4",
+    "indice": 703,
+    "ancho": 576,
+    "alto": 1024,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "chef_f01336.jpg",
+    "video": "armas/chef.mp4",
+    "indice": 1336,
+    "ancho": 576,
+    "alto": 1024,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "desfile_f00043.jpg",
+    "video": "armas/desfile.mp4",
+    "indice": 43,
+    "ancho": 720,
+    "alto": 1280,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "desfile_f00438.jpg",
+    "video": "armas/desfile.mp4",
+    "indice": 438,
+    "ancho": 720,
+    "alto": 1280,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "desfile_f00833.jpg",
+    "video": "armas/desfile.mp4",
+    "indice": 833,
+    "ancho": 720,
+    "alto": 1280,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "knifecombo_f00088.jpg",
+    "video": "armas/knifecombo.mp4",
+    "indice": 88,
+    "ancho": 720,
+    "alto": 1280,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "knifecombo_f00882.jpg",
+    "video": "armas/knifecombo.mp4",
+    "indice": 882,
+    "ancho": 720,
+    "alto": 1280,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "knifecombo_f01676.jpg",
+    "video": "armas/knifecombo.mp4",
+    "indice": 1676,
+    "ancho": 720,
+    "alto": 1280,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "knifetrain_f00019.jpg",
+    "video": "armas/knifetrain.mp4",
+    "indice": 19,
+    "ancho": 720,
+    "alto": 1280,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "knifetrain_f00193.jpg",
+    "video": "armas/knifetrain.mp4",
+    "indice": 193,
+    "ancho": 720,
+    "alto": 1280,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "knifetrain_f00366.jpg",
+    "video": "armas/knifetrain.mp4",
+    "indice": 366,
+    "ancho": 720,
+    "alto": 1280,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "knifetrain2_f00042.jpg",
+    "video": "armas/knifetrain2.mp4",
+    "indice": 42,
+    "ancho": 1014,
+    "alto": 576,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "knifetrain2_f00422.jpg",
+    "video": "armas/knifetrain2.mp4",
+    "indice": 422,
+    "ancho": 1014,
+    "alto": 576,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "knifetrain2_f00801.jpg",
+    "video": "armas/knifetrain2.mp4",
+    "indice": 801,
+    "ancho": 1014,
+    "alto": 576,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "robo_f00193.jpg",
+    "video": "armas/robo.mp4",
+    "indice": 193,
+    "ancho": 1920,
+    "alto": 1080,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "robo_f01939.jpg",
+    "video": "armas/robo.mp4",
+    "indice": 1939,
+    "ancho": 1920,
+    "alto": 1080,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "robo_f03685.jpg",
+    "video": "armas/robo.mp4",
+    "indice": 3685,
+    "ancho": 1920,
+    "alto": 1080,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "robocoche_f00112.jpg",
+    "video": "armas/robocoche.mp4",
+    "indice": 112,
+    "ancho": 720,
+    "alto": 1280,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "robocoche_f01122.jpg",
+    "video": "armas/robocoche.mp4",
+    "indice": 1122,
+    "ancho": 720,
+    "alto": 1280,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "robocoche_f02132.jpg",
+    "video": "armas/robocoche.mp4",
+    "indice": 2132,
+    "ancho": 720,
+    "alto": 1280,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "robocuchillo_f00064.jpg",
+    "video": "armas/robocuchillo.mp4",
+    "indice": 64,
+    "ancho": 576,
+    "alto": 1024,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "robocuchillo_f00645.jpg",
+    "video": "armas/robocuchillo.mp4",
+    "indice": 645,
+    "ancho": 576,
+    "alto": 1024,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "robocuchillo_f01226.jpg",
+    "video": "armas/robocuchillo.mp4",
+    "indice": 1226,
+    "ancho": 576,
+    "alto": 1024,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "SWAT_f00013.jpg",
+    "video": "armas/SWAT.mp4",
+    "indice": 13,
+    "ancho": 1920,
+    "alto": 1080,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "SWAT_f00132.jpg",
+    "video": "armas/SWAT.mp4",
+    "indice": 132,
+    "ancho": 1920,
+    "alto": 1080,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "SWAT_f00251.jpg",
+    "video": "armas/SWAT.mp4",
+    "indice": 251,
+    "ancho": 1920,
+    "alto": 1080,
+    "grupo": "armas"
+  },
+  {
+    "archivo": "basket_f00021.jpg",
+    "video": "peleas/basket.mp4",
+    "indice": 21,
+    "ancho": 1920,
+    "alto": 1080,
+    "grupo": "otros"
+  },
+  {
+    "archivo": "basket_f00148.jpg",
+    "video": "peleas/basket.mp4",
+    "indice": 148,
+    "ancho": 1920,
+    "alto": 1080,
+    "grupo": "otros"
+  },
+  {
+    "archivo": "basket_f00275.jpg",
+    "video": "peleas/basket.mp4",
+    "indice": 275,
+    "ancho": 1920,
+    "alto": 1080,
+    "grupo": "otros"
+  },
+  {
+    "archivo": "basket_f00402.jpg",
+    "video": "peleas/basket.mp4",
+    "indice": 402,
+    "ancho": 1920,
+    "alto": 1080,
+    "grupo": "otros"
+  },
+  {
+    "archivo": "NBA_f00014.jpg",
+    "video": "peleas/NBA.mp4",
+    "indice": 14,
+    "ancho": 1920,
+    "alto": 1080,
+    "grupo": "otros"
+  },
+  {
+    "archivo": "NBA_f00099.jpg",
+    "video": "peleas/NBA.mp4",
+    "indice": 99,
+    "ancho": 1920,
+    "alto": 1080,
+    "grupo": "otros"
+  },
+  {
+    "archivo": "NBA_f00185.jpg",
+    "video": "peleas/NBA.mp4",
+    "indice": 185,
+    "ancho": 1920,
+    "alto": 1080,
+    "grupo": "otros"
+  },
+  {
+    "archivo": "NBA_f00270.jpg",
+    "video": "peleas/NBA.mp4",
+    "indice": 270,
+    "ancho": 1920,
+    "alto": 1080,
+    "grupo": "otros"
+  },
+  {
+    "archivo": "personas-pasillo_f00016.jpg",
+    "video": "multitud/personas-pasillo.mp4",
+    "indice": 16,
+    "ancho": 1920,
+    "alto": 1080,
+    "grupo": "otros"
+  },
+  {
+    "archivo": "personas-pasillo_f00115.jpg",
+    "video": "multitud/personas-pasillo.mp4",
+    "indice": 115,
+    "ancho": 1920,
+    "alto": 1080,
+    "grupo": "otros"
+  },
+  {
+    "archivo": "personas-pasillo_f00215.jpg",
+    "video": "multitud/personas-pasillo.mp4",
+    "indice": 215,
+    "ancho": 1920,
+    "alto": 1080,
+    "grupo": "otros"
+  },
+  {
+    "archivo": "personas-pasillo_f00314.jpg",
+    "video": "multitud/personas-pasillo.mp4",
+    "indice": 314,
+    "ancho": 1920,
+    "alto": 1080,
+    "grupo": "otros"
+  }
+]

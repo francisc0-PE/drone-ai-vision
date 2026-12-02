@@ -2,7 +2,8 @@
 estado.py - Memoria de amenazas y Matriz de Escalada, encapsuladas en MemoriaAmenazas.
 
 Toda la información vive en la instancia (no hay estado global de módulo):
-  - estado confirmado por ID de persona (permanente una vez confirmado);
+  - estado confirmado por ID de persona hasta su descarte por el operador;
+  - un ID descartado deja de acumular evidencia durante la sesión;
   - evidencia acumulada por tipo de arma, con periodo de gracia y decaimiento;
   - alerta global independiente del ID del tracker, con su propia amnistía lenta.
 
@@ -20,7 +21,9 @@ class MemoriaAmenazas:
 
     def __init__(self) -> None:
         self._ronda = 0
-        self._estados = {}  # {id_persona: ESTADO_*} confirmados (permanentes)
+        self._estados = {}  # {id_persona: ESTADO_*} confirmados
+        self._eventos = []
+        self._descartadas = set()
         # {estado: {id_persona: evidencia}} y la ronda de su última actualización
         self._evidencia = {estado: {} for estado in cfg.PARAMETROS_ESTADO}
         self._ultima_evidencia = {estado: {} for estado in cfg.PARAMETROS_ESTADO}
@@ -98,6 +101,8 @@ class MemoriaAmenazas:
         El incremento no usa la confianza de YOLO y se aplica como máximo una vez por persona,
         arma y ronda: detecciones duplicadas no aceleran la confirmación.
         """
+        if id_persona in self._descartadas:
+            return
         umbral, incremento = cfg.PARAMETROS_ESTADO[estado_objetivo]
         self._portando[id_persona] = (estado_objetivo, self._ronda)
         vistas = self._ultima_evidencia[estado_objetivo]
@@ -109,6 +114,25 @@ class MemoriaAmenazas:
         if acumulador[id_persona] >= umbral:
             self._escalar(id_persona, estado_objetivo)
 
+    def sacar_eventos(self) -> list:
+        """Entrega los cambios de estado pendientes una sola vez."""
+        pendientes = self._eventos
+        self._eventos = []
+        return pendientes
+
+    def descartar(self) -> list:
+        """Descarta todas las alertas confirmadas y devuelve sus IDs y estados."""
+        descartados = list(self._estados.items())
+        for id_persona, _ in descartados:
+            self._descartadas.add(id_persona)
+            del self._estados[id_persona]
+            for estado in self._evidencia:
+                self._evidencia[estado].pop(id_persona, None)
+                self._ultima_evidencia[estado].pop(id_persona, None)
+            self._portando.pop(id_persona, None)
+        self._alerta_global = False
+        return descartados
+
     # -------------------------------------------------------------- Internos
     @staticmethod
     def _prioridad(estado) -> int:
@@ -118,5 +142,6 @@ class MemoriaAmenazas:
         """Aplica el nuevo estado solo si supera en prioridad al actual y activa la alerta global."""
         if self._prioridad(nuevo_estado) > self._prioridad(self._estados.get(id_persona)):
             self._estados[id_persona] = nuevo_estado
+            self._eventos.append({"id_persona": id_persona, "estado": nuevo_estado, "ronda": self._ronda})
         self._alerta_global = True  # Independiente del ID: sobrevive a cortes de cámara
         self._ronda_ultima_arma = self._ronda

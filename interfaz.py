@@ -82,19 +82,32 @@ def dibujar_esqueletos(frame, resultado, ids: list, posturas: list, memoria):
 
 
 def dibujar_armamento(frame, detecciones: list):
-    """detecciones: [(xyxy, nombre, confianza, tipo 'fuego'|'blanca', id_track)]."""
-    for xyxy, nombre, confianza, tipo, id_track in detecciones:
+    """detecciones: [(xyxy, nombre, confianza, tipo 'fuego'|'blanca')]."""
+    for xyxy, nombre, confianza, tipo in detecciones:
         if tipo == "fuego":
             color, texto = cfg.COLOR_OBJ_ARMA_FUEGO, cfg.TEXTO_OBJ_ARMA_FUEGO
         else:
             color, texto = cfg.COLOR_OBJ_ARMA_BLANCA, cfg.TEXTO_OBJ_ARMA_BLANCA
-        prefijo = f"[ID: {id_track}] " if id_track is not None else ""
-        dibujar_caja(frame, xyxy, color, f"{prefijo}{nombre} {confianza * 100:.0f}%", texto)
+        dibujar_caja(frame, xyxy, color, f"{nombre} {confianza * 100:.0f}%", texto)
     return frame
 
 
-def dibujar_fps(frame, fps: float):
-    """FPS en rojo, esquina superior izquierda."""
-    cv2.putText(frame, f"FPS: {fps:.1f}", (10, 30),
+def dibujar_oido(frame, nivel, aviso):
+    """Nivel actual del oído bajo los FPS y, tras un disparo, un aviso rojo grande arriba al centro."""
+    if nivel is not None:
+        cv2.putText(frame, f"Oido: {nivel * 100:.0f}%", (10, 62),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2, cv2.LINE_AA)
+    if aviso is not None:
+        texto = f"{cfg.TEXTO_DISPARO} {aviso * 100:.0f}%"
+        (ancho, alto), base = cv2.getTextSize(texto, cv2.FONT_HERSHEY_SIMPLEX, 1.1, 3)
+        x, y = max((frame.shape[1] - ancho) // 2, 12), 90 + alto
+        cv2.rectangle(frame, (x - 12, y - alto - 12), (x + ancho + 12, y + base + 10), cfg.COLOR_DISPARO, -1)
+        cv2.putText(frame, texto, (x, y), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (255, 255, 255), 3, cv2.LINE_AA)
+    return frame
+
+
+def dibujar_fps(frame, fps_video: float, fps_ia: float):
+    """FPS del video y de la IA (promediados) en rojo, esquina superior izquierda."""
+    cv2.putText(frame, f"Video {fps_video:.0f} FPS | IA {fps_ia:.0f} FPS", (10, 30),
                 cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2, cv2.LINE_AA)
     return frame
