@@ -272,6 +272,7 @@ def main(argv=None) -> int:
         motor = MotorIA(crear_analizador(modelo_postura, modelo_armamento, memoria, candado,
                                          args.device))
         medidor = MedidorFPS()
+        etiqueta_dispositivo = "CPU" if args.device == "cpu" else "GPU"  # Se ve en el panel técnico
         duracion_frame = 1.0 / cfg.FPS_MAXIMOS
         frame_count = 0
         ultimo_latido = time.monotonic()
@@ -314,14 +315,15 @@ def main(argv=None) -> int:
                 registro.registrar("confirmada", id_persona, estado, fuente_texto, numero, frame=frame)
                 print(f"[ALERTA] ID {id_persona}, {estado}, fotograma {numero}")
             if escucha is not None:
-                frame = interfaz.dibujar_oido(frame, escucha.nivel, escucha.aviso())
+                frame = interfaz.dibujar_oido(frame, escucha.aviso())
                 for puntuacion in escucha.sacar_eventos():
                     registro.registrar("disparo", None, cfg.ESTADO_DISPARO, fuente_texto, numero,
                                        frame=frame)
                     print(f"[ALERTA] DISPARO (audio) {puntuacion * 100:.0f}%, fotograma {numero}")
 
             medidor.marcar()
-            frame = interfaz.dibujar_fps(frame, medidor.fps, fps_ia)
+            frame = interfaz.dibujar_panel(frame, medidor.fps, fps_ia, etiqueta_dispositivo,
+                                           escucha.nivel if escucha is not None else None)
 
             if args.sin_ventana:
                 if frame_count > cfg.FPS_MAXIMOS:  # El primer segundo aún no llena la ventana del medidor

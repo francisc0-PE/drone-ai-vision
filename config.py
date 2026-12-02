@@ -111,24 +111,31 @@ PARAMETROS_ESTADO = {
 # Tipo devuelto por vision.clasificar_armamento -> estado
 ESTADO_POR_TIPO_ARMA = {"fuego": ESTADO_ARMA_FUEGO, "blanca": ESTADO_ARMA_BLANCA}
 
-# ------------------------------------------------------------------ Colores (BGR)
-COLOR_CAJA = (0, 255, 0)           # Persona sin alertas
-COLOR_HUESO = (255, 0, 255)        # Magenta
-COLOR_KEYPOINT = (0, 255, 255)
-COLOR_ALERTA = (200, 200, 200)     # Gris: postura de manos alzadas (demo); no debe confundirse con COLOR_ARMADO
-COLOR_EVIDENCIA = (0, 255, 255)    # Texto de las barras [Evidencia ...]
-COLOR_ARMA_BLANCA_CONFIRMADA = (255, 0, 0)  # Azul puro
-COLOR_ARMADO = (0, 0, 255)         # Rojo puro
-COLOR_OBJ_ARMA_FUEGO = (0, 165, 255)   # Naranja: caja del objeto arma de fuego
-COLOR_OBJ_ARMA_BLANCA = (0, 128, 0)  # Verde Oscuro: caja del objeto arma blanca
+# ------------------------------------------------------------------ Colores (BGR): el color indica la gravedad
+VERDE = (80, 200, 80)        # Normal: persona sin alertas
+AMARILLO = (0, 215, 255)     # Precaución: evidencia en curso, arma vista sin confirmar, manos alzadas
+NARANJA = (0, 140, 255)      # Arma blanca confirmada
+ROJO = (0, 0, 255)           # Arma de fuego confirmada y disparos
+BLANCO = (255, 255, 255)     # Datos técnicos (FPS, oído) sobre el panel oscuro
+GRIS = (150, 150, 150)       # Marco del medidor del oído
 
-# ------------------------------------------------------------------ Textos
+COLOR_CAJA = VERDE                      # Persona sin alertas: caja, huesos y articulaciones
+COLOR_ALERTA = AMARILLO                 # Postura de manos alzadas (demo)
+COLOR_EVIDENCIA = AMARILLO              # Rótulos [Evidencia ...]
+COLOR_ARMA_BLANCA_CONFIRMADA = NARANJA
+COLOR_ARMADO = ROJO
+COLOR_OBJ_ARMA_FUEGO = AMARILLO         # Caja del objeto: precaución hasta que la evidencia confirme
+COLOR_OBJ_ARMA_BLANCA = AMARILLO
+COLOR_DISPARO = ROJO                    # Borde y cartel del aviso de disparo
+OSCURECER_PANEL = 0.35                  # Brillo que conserva el video bajo el panel técnico
+
+# ------------------------------------------------------------------ Textos en pantalla
+# Solo ASCII: las fuentes de OpenCV no dibujan tildes ni eñes (saldrían como "??")
 TEXTO_POSTURA = "Postura: Manos alzadas (demo)"
 TEXTO_OBJ_ARMA_FUEGO = "[ ALERTA: ARMA DE FUEGO ]"
 TEXTO_OBJ_ARMA_BLANCA = "[ ALERTA: ARMA BLANCA ]"
-TEXTO_ALERTA_ARMA = "ALERTA: ARMA DETECTADA - REVISIÓN HUMANA"
-TEXTO_DISPARO = "DISPARO DETECTADO (audio)"  # Sin tildes: OpenCV no las dibuja
-COLOR_DISPARO = (0, 0, 255)                  # Rojo puro: fondo del aviso de disparo
+TEXTO_ALERTA_ARMA = "ALERTA: ARMA DETECTADA - REVISION HUMANA"
+TEXTO_DISPARO = "DISPARO DETECTADO (audio)"
 
 # Semáforo visual por estado de persona: color de caja/esqueleto y texto
 ESTADOS_VISUALES = {
