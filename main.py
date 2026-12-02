@@ -230,9 +230,26 @@ def hilos_pytorch(dispositivo) -> int:
     return cfg.HILOS_IA if dispositivo == "cpu" else cfg.HILOS_CPU_CON_GPU
 
 
+def describir_dispositivo(dispositivo) -> str:
+    """'CPU' o 'GPU 0 (NVIDIA GeForce RTX 3060)', para confirmar al arrancar dónde corre la IA."""
+    if dispositivo == "cpu":
+        return "CPU"
+    try:
+        nombre = torch.cuda.get_device_name(dispositivo)
+    except (AssertionError, RuntimeError):  # Sin CUDA o índice inexistente: Ultralytics dará el error
+        nombre = "no disponible"
+    return f"GPU {dispositivo} ({nombre})"
+
+
 def main(argv=None) -> int:
     args = leer_argumentos(argv)
     preparar_carpetas()
+    print(f"[INFO] Dispositivo: {describir_dispositivo(args.device)}")
+    if not cfg.HAY_CUDA:  # Típico: PyTorch instalado sin CUDA en el equipo de la demo
+        linea = "[AVISO] " + "=" * 72
+        print(f"{linea}\n[AVISO] No hay GPU CUDA: la IA corre en CPU, mucho más lenta.\n"
+              "[AVISO] Si el equipo tiene una GPU NVIDIA, instala PyTorch con CUDA (ver requirements.txt).\n"
+              f"{linea}", file=sys.stderr)
     torch.set_num_threads(hilos_pytorch(args.device))  # Deja núcleos libres al video y al audio
     modelo_postura, modelo_armamento = vision.cargar_modelos()
     try:
@@ -251,7 +268,6 @@ def main(argv=None) -> int:
         candado = threading.Lock()  # El hilo de IA escribe la memoria; el principal la lee al dibujar
         registro = RegistroAlertas(cfg.CARPETA_ALERTAS)
         fuente_texto = ocultar_credenciales(fuente)
-        print(f"[INFO] Dispositivo: {args.device}")
         vision.calentar(modelo_postura, modelo_armamento, args.device)
         motor = MotorIA(crear_analizador(modelo_postura, modelo_armamento, memoria, candado,
                                          args.device))

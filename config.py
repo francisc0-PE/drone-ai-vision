@@ -21,7 +21,9 @@ CARPETA_ALERTAS = "alertas"
 NOMBRE_VENTANA = "Vigilancia Dron - YOLO (q salir, d descartar alerta)"
 
 # ------------------------------------------------------------------ Hardware / rendimiento
-DISPOSITIVO = 0 if torch.cuda.is_available() else "cpu"  # Autodetección; sobrescribible con --device
+# is_available() puede dar True sin ninguna GPU usable (p. ej. CUDA_VISIBLE_DEVICES vacío): se cuentan también
+HAY_CUDA = torch.cuda.is_available() and torch.cuda.device_count() > 0
+DISPOSITIVO = 0 if HAY_CUDA else "cpu"  # Autodetección; sobrescribible con --device
 PRECISION_INFERENCIA = 16    # FP16 solo en GPU (en CPU se ignora y se usa FP32); None = FP32
 TAMANO_IMAGEN = 640          # imgsz del motor principal (postura)
 TAMANO_IMAGEN_AUX = 480      # imgsz del motor auxiliar (armamento), aplicado a CADA recorte de persona
