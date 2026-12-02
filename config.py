@@ -35,6 +35,9 @@ RESOLUCION_MAXIMA = (1280, 720)  # 720p como la cámara del dron: las fuentes ma
 # Hilos de inferencia en CPU: deja núcleos libres al video y al audio. Medido en un Ryzen 5 5600: de 3 a 6
 # hilos la IA rinde igual (~15 FPS), así que 4 basta; en equipos pequeños, como mucho la mitad de los hilos
 HILOS_IA = max(1, min(4, (os.cpu_count() or 2) // 2))
+# Con GPU, PyTorch en CPU solo corre el oído (8 ms cada 0,25 s): con más hilos, estos se quedan girando
+# en vacío y gastan ~4 núcleos. Medido con una RTX 3060: 1 hilo = 0,04 núcleos e igual de rápido
+HILOS_CPU_CON_GPU = 1
 DEPURAR_CLASES = False        # Imprime en terminal el nombre de clase de cada detección de armamento
 
 # ------------------------------------------------------------------ Modelos (2 motores)

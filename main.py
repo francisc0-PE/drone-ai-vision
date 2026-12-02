@@ -225,11 +225,15 @@ def iniciar_audio(fuente, captura):
 
 
 # ------------------------------------------------------------------ Bucle principal (video)
+def hilos_pytorch(dispositivo) -> int:
+    """Hilos de PyTorch en CPU: los de la IA si corre en CPU; con GPU, solo los del oído."""
+    return cfg.HILOS_IA if dispositivo == "cpu" else cfg.HILOS_CPU_CON_GPU
+
+
 def main(argv=None) -> int:
     args = leer_argumentos(argv)
     preparar_carpetas()
-    if args.device == "cpu":
-        torch.set_num_threads(cfg.HILOS_IA)  # Deja núcleos libres al video y al audio
+    torch.set_num_threads(hilos_pytorch(args.device))  # Deja núcleos libres al video y al audio
     modelo_postura, modelo_armamento = vision.cargar_modelos()
     try:
         fuente = args.video
