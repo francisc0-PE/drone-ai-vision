@@ -1,12 +1,12 @@
 # Guía técnica
 
-Todo lo de esta guía se comprobó en Windows 11 con Python 3.13, una RTX 3060 (12 GB) y CUDA 12.4. La demo en CPU
-(sección 9) se comprobó en el mismo equipo con `--device cpu` (Ryzen 5 5600). Linux y macOS no se han probado.
+Todo lo de esta guía se comprobó en Windows 11 con Python 3.13, una RTX 3060 (12 GB) y CUDA 12.4. La demo
+(sección 9) se midió en ese mismo equipo (Ryzen 5 5600), en GPU y en CPU. Linux y macOS no se han probado.
 
 ## 1. Instalación
 
-Requisitos: **Python 3.12 o superior** (numpy 2.5 no se instala en versiones anteriores). Una GPU NVIDIA es
-opcional: en CPU funciona, pero lento.
+Requisitos: **Python 3.12 o superior** (numpy 2.5 no se instala en versiones anteriores). La demo está
+pensada para una GPU NVIDIA (una laptop gamer de 8 GB sobra); en CPU también funciona, con la IA más lenta.
 
 ```powershell
 python -m venv venv
@@ -16,7 +16,7 @@ pip install -r requirements.txt
 python tests\correr_todo.py
 ```
 
-Sin GPU, cambia `cu124` por `cpu`. En un equipo sin pantalla puede usarse `opencv-python-headless` en lugar de
+Sin GPU, cambia `cu124` por `cpu`. En Windows, un simple `pip install torch` instala la versión solo CPU: para la GPU usa el comando de arriba. En un equipo sin pantalla puede usarse `opencv-python-headless` en lugar de
 `opencv-python` (con `--sin-ventana`).
 
 El oído necesita además **ffmpeg** en el PATH (extrae la banda sonora de los videos): `winget install Gyan.FFmpeg`.
@@ -41,20 +41,22 @@ es de procedencia desconocida; además, clasificar por la ropa sería perfilar p
 
 ```powershell
 python main.py                                   # webcam
+python main.py --video clip.mp4                  # archivo local (en GPU si hay CUDA)
 python main.py --video clip.mp4 --device cpu     # archivo local, forzando CPU
 python main.py --video rtsp://usuario:clave@192.168.1.50:554/stream --sin-ventana --device 0
 ```
 
 - Con ventana: `q` sale y `d` descarta las alertas actuales (falsa alarma). Sin ventana: Ctrl+C sale y no hay `d`.
-- Un archivo de video se lee fotograma a fotograma, sin saltar ninguno. Una cámara o URL de red pasa por un hilo que
+- Un archivo de video se lee a tiempo real, como una cámara: si el equipo no llega, se saltan fotogramas
+  (nunca va en cámara lenta). Una cámara o URL de red pasa por un hilo que
   entrega siempre el fotograma más reciente y reconecta solo si se corta la señal.
 - Si el archivo no existe, el programa termina con un error que nombra tu ruta (no hay video de respaldo).
 
 ## 4. Alertas
 
 Al confirmarse un arma sobre una persona se añade una línea a `alertas/alertas.jsonl` y se guarda una captura en
-`alertas/capturas/`. Campos: `fecha` (ISO 8601 con zona horaria), `evento` (`confirmada` o `descartada`),
-`id_persona`, `estado`, `fuente`, `fotograma`, `captura`. Las credenciales de una URL se reemplazan por `***`
+`alertas/capturas/`. Campos: `fecha` (ISO 8601 con zona horaria), `evento` (`confirmada`, `descartada` o `disparo`),
+`id_persona` (en un `disparo`, el posible tirador o `null`), `estado`, `fuente`, `fotograma`, `captura`. Las credenciales de una URL se reemplazan por `***`
 (no se ocultan tokens en `?token=...`).
 
 - Las capturas muestran personas: son datos sensibles. Se guardan solo en local (`alertas/` está en `.gitignore`).
@@ -126,32 +128,53 @@ está instalado (si falta, esas partes se saltan con un aviso).
 - **YAMNet** (Google): código y pesos con licencia Apache-2.0, compatible con AGPL-3.0.
 - Esto no es asesoría legal.
 
-## 9. Demo en CPU con oído
+## 9. Demo con oído (GPU o CPU)
 
-La demo corre solo con CPU y se ve como la cámara del dron: 720p a 30 FPS estables, a velocidad real y con sonido.
+La demo se ve como la cámara del dron: 720p a 30 FPS estables, a velocidad real y con sonido. Está pensada para una
+GPU NVIDIA; en CPU también corre, con la IA más lenta.
 
 ```powershell
-python main.py --video videos\armas\robo.mp4 --device cpu
+python main.py --video videos\armas\robo.mp4               # GPU si hay CUDA
+python main.py --video videos\armas\robo.mp4 --device cpu  # forzando CPU
 ```
 
-- El video avanza a ritmo fijo y la IA corre en paralelo sobre el fotograma más reciente. Arriba a la izquierda se ven
-  los FPS del video y de la IA (`Video 30 FPS | IA 15 FPS`): el primero debe quedarse en 30; el segundo depende del
-  equipo y del número de personas (en un Ryzen 5 5600, entre 12 y 20). Las cajas pueden ir uno o dos fotogramas por
-  detrás de alguien que se mueve rápido.
+- Al arrancar se imprime dónde corre la IA (`[INFO] Dispositivo: GPU 0 (NVIDIA GeForce RTX 3060)`). Sin GPU CUDA
+  aparece un aviso grande y la IA corre en CPU.
+- El video avanza a ritmo fijo y la IA corre en paralelo sobre el fotograma más reciente. Arriba a la izquierda, en
+  blanco sobre un panel oscuro, se ven los FPS del video y de la IA y el dispositivo (`VIDEO 30 FPS | IA 29 FPS | GPU`):
+  el primero debe quedarse en 30; el segundo depende del equipo y del número de personas. Medido con una RTX 3060:
+  IA a unos 29 FPS, ~1,4 núcleos de CPU y ~350 MB de VRAM; solo con CPU (Ryzen 5 5600), IA entre 12 y 20 FPS. Las
+  cajas van un fotograma por detrás de alguien que se mueve rápido en GPU (dos o tres en CPU).
+- **Colores por gravedad**, iguales en toda la pantalla: verde normal (caja, esqueleto y articulaciones del mismo
+  color), amarillo precaución (evidencia en curso, arma vista sin confirmar, manos alzadas), naranja arma blanca
+  confirmada y rojo arma de fuego confirmada o disparo. Se cambian en `config.py` (`VERDE`, `AMARILLO`, `NARANJA`,
+  `ROJO`). Los textos en pantalla van sin tildes: las fuentes de OpenCV no las dibujan.
 - Los videos de más de 720p se reducen a 720p, como la cámara del dron. Un archivo nunca va en cámara lenta: si el
   equipo no llega, se saltan fotogramas.
-- Con un archivo, su banda sonora suena sincronizada con la imagen y el **oído** la analiza cada 0,25 s. Debajo de los
-  FPS se ve su nivel (`Oido: n%`). Si supera `UMBRAL_DISPARO` aparece el aviso rojo `DISPARO DETECTADO (audio)` y se
-  registra un evento `disparo` en `alertas/alertas.jsonl` con su captura. `d` apaga el aviso.
+- Con un archivo, su banda sonora suena sincronizada con la imagen y el **oído** la analiza cada 0,25 s; el panel
+  muestra su medidor (`OIDO`) con la marca del umbral. Si supera `UMBRAL_DISPARO`, durante 3 s: borde rojo que late,
+  cartel `DISPARO DETECTADO (audio)` con la puntuación y `POSIBLE TIRADOR: ID n` o `TIRADOR NO IDENTIFICADO`. El
+  posible tirador es la persona a la vista con más señales de arma de fuego (confirmada > la sostiene ahora >
+  evidencia acumulada): su caja y su esqueleto pasan a rojo. Se registra un evento `disparo` con ese ID en
+  `alertas/alertas.jsonl` y su captura. `d` apaga el aviso. El tirador sale de la visión, no del sonido: un solo
+  micrófono no ubica de dónde vino el disparo, y un disparo nunca confirma una amenaza por sí solo.
 - Con la webcam (`python main.py`), el oído escucha el micrófono por defecto. Con un stream RTSP, el audio aún no se usa.
 - Si el video no tiene audio, falta ffmpeg o no hay altavoces ni micrófono, se avisa y la demo sigue sin esa parte.
+
+### En la laptop de la demo
+
+- Instala PyTorch con CUDA (sección 1) y comprueba que al arrancar diga `Dispositivo: GPU 0 (...)`.
+- Deja el cargador conectado y pon Windows en *Máximo rendimiento*: con batería, las laptops frenan la GPU.
+- Copia `modelos/` (YAMNet y el detector de armas, que git no guarda) e instala ffmpeg.
+- Con GPU, PyTorch usa un solo hilo de CPU (`HILOS_CPU_CON_GPU` en `config.py`): ahí solo corre el oído, y con más
+  hilos estos quedaban girando en vacío y gastaban unos 4 núcleos que frenaban a la IA y al video.
 
 ### El oído
 
 Es YAMNet de Google portado a PyTorch (sin TensorFlow) y **especializado** en cuatro clases de AudioSet: *Gunshot,
 gunfire*, *Machine gun*, *Fusillade* y *Artillery fire*. No está destilado: eso queda como siguiente paso, porque
-necesita grabaciones de disparos con licencia comercial y ruido de las hélices del dron. Cada análisis tarda unos 6 ms en
-CPU.
+necesita grabaciones de disparos con licencia comercial y ruido de las hélices del dron. Corre en CPU con un solo hilo
+incluso cuando la IA va en GPU: unos 8 ms cada 0,25 s (0,04 núcleos).
 
 Para calibrar el umbral con un video nuevo:
 
