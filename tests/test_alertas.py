@@ -48,6 +48,26 @@ def probar_memoria():
     assert memoria.estado_de(1) is None
 
 
+def probar_tirador():
+    memoria, fuego = MemoriaAmenazas(), cfg.ESTADO_ARMA_FUEGO
+    memoria.avanzar_ronda()
+    memoria.registrar_arma(1, cfg.ESTADO_ARMA_BLANCA)
+    assert memoria.probable_tirador([1, 2]) is None          # Un cuchillo no dispara
+    memoria.registrar_arma(2, fuego)
+    assert memoria.probable_tirador([1, 2]) == 2             # La sostiene ahora
+    assert memoria.probable_tirador([1, None]) is None       # Quien la sostiene no está a la vista
+    for _ in range(3):
+        memoria.avanzar_ronda()                              # La suelta: le queda la evidencia
+    memoria.registrar_arma(3, fuego)
+    assert memoria.probable_tirador([2, 3]) == 3             # Sostenerla pesa más que la evidencia
+    assert memoria.probable_tirador([2]) == 2                # Solo con evidencia también cuenta
+    for _ in range(6):
+        memoria.avanzar_ronda()
+        memoria.registrar_arma(4, fuego)
+    memoria.registrar_arma(3, fuego)
+    assert memoria.estado_de(4) == fuego and memoria.probable_tirador([3, 4]) == 4  # Confirmada gana
+
+
 def probar_registro():
     if os.name == "nt":
         # El directorio de prueba debe heredar los permisos del entorno aislado de Windows.
@@ -82,5 +102,6 @@ def probar_registro():
 
 if __name__ == "__main__":
     probar_memoria()
+    probar_tirador()
     probar_registro()
     print("Pruebas de alertas OK")

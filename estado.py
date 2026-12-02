@@ -64,6 +64,24 @@ class MemoriaAmenazas:
                 barras.append((etiqueta, valor))
         return barras
 
+    def probable_tirador(self, ids):
+        """De las personas a la vista (ids), la de más señales de arma de fuego, o None si nadie tiene.
+
+        Señal: estado ARMA_FUEGO confirmado > la sostiene ahora (asociación por muñecas) > evidencia
+        acumulada; a igualdad, más evidencia. Solo es presentación: un disparo no cambia estados.
+        """
+        fuego = cfg.ESTADO_ARMA_FUEGO
+        senales = {}
+        for id_persona in ids:
+            evidencia = self._evidencia[fuego].get(id_persona, 0.0)
+            if self._estados.get(id_persona) == fuego:
+                senales[id_persona] = (3, evidencia)
+            elif self._portando.get(id_persona, (None,))[0] == fuego:
+                senales[id_persona] = (2, evidencia)
+            elif evidencia > 0:
+                senales[id_persona] = (1, evidencia)
+        return max(senales, key=senales.get) if senales else None
+
     # -------------------------------------------------------------- Ciclo de rondas
     def avanzar_ronda(self) -> None:
         """Llamar una vez por inferencia del modelo de armamento.

@@ -9,7 +9,7 @@ Arquitectura (módulos desacoplados):
     yamnet.py  -> YAMNet (Google) en PyTorch con sus pesos oficiales.
     oido.py    -> oído: banda sonora o micrófono, sonido de la demo y detección de disparos.
     estado.py  -> MemoriaAmenazas: matriz de escalada, evidencia, decaimiento y alerta global.
-    interfaz.py-> dibujado con OpenCV (cajas, esqueletos, semáforo, aviso de disparo).
+    interfaz.py-> dibujado con OpenCV (colores por gravedad, panel técnico, aviso de disparo).
     main.py    -> argumentos, cruce espacial y bucle principal.
 
 Uso:
@@ -27,7 +27,8 @@ Dos ritmos independientes:
         muñeca más cercana y la evidencia alimenta a MemoriaAmenazas (protegida con un candado).
     Oído (oido.Oido): cada 0,25 s analiza los últimos 0,975 s de audio con YAMNet especializado en
         disparos. Con un archivo, su banda sonora suena sincronizada con la imagen; con la webcam,
-        escucha el micrófono. Un disparo se avisa en pantalla y se registra como evento "disparo".
+        escucha el micrófono. Un disparo se avisa en pantalla (borde rojo, cartel y posible tirador:
+        la persona a la vista con más señales de arma de fuego) y se registra como evento "disparo".
 """
 
 import argparse
@@ -277,6 +278,7 @@ def main(argv=None) -> int:
         frame_count = 0
         ultimo_latido = time.monotonic()
         minimo = float("inf")  # Peor FPS de video desde el último latido
+        tirador = None  # ID del posible tirador mientras dura el aviso de disparo
         # Justo antes del bucle: con un archivo, aquí empiezan a correr a la vez el sonido y el video
         escucha, cerrar = iniciar_audio(fuente, captura)
         proxima_vuelta = time.perf_counter()
@@ -301,25 +303,34 @@ def main(argv=None) -> int:
             numero = frame_count if en_vivo else captura.indice
 
             resultado, fps_ia = motor.resultado()
+            # El oído va primero: un disparo nuevo se atribuye antes de dibujar, para marcar ya al tirador
+            disparos = escucha.sacar_eventos() if escucha is not None else []
+            aviso = escucha.aviso() if escucha is not None else None
+            if disparos:
+                with candado:  # De las personas a la vista, la de más señales de arma de fuego
+                    tirador = memoria.probable_tirador(resultado[1] if resultado is not None else [])
+            elif aviso is None:
+                tirador = None  # Terminó el aviso o se descartó con 'd'
+            latido = interfaz.latido(time.monotonic())
             eventos = []
             if resultado is not None:
                 resultado_pose, ids, posturas, armamento = resultado
                 with candado:
                     frame = interfaz.dibujar_armamento(frame, armamento)
                     frame = interfaz.dibujar_personas(frame, resultado_pose, modelo_postura.names,
-                                                      ids, posturas, memoria)
-                    frame = interfaz.dibujar_esqueletos(frame, resultado_pose, ids, posturas, memoria)
+                                                      ids, posturas, memoria, tirador, latido)
+                    frame = interfaz.dibujar_esqueletos(frame, resultado_pose, ids, posturas, memoria,
+                                                        tirador)
                     eventos = memoria.sacar_eventos()
             for evento in eventos:
                 id_persona, estado = evento["id_persona"], evento["estado"]
                 registro.registrar("confirmada", id_persona, estado, fuente_texto, numero, frame=frame)
                 print(f"[ALERTA] ID {id_persona}, {estado}, fotograma {numero}")
-            if escucha is not None:
-                frame = interfaz.dibujar_oido(frame, escucha.aviso())
-                for puntuacion in escucha.sacar_eventos():
-                    registro.registrar("disparo", None, cfg.ESTADO_DISPARO, fuente_texto, numero,
-                                       frame=frame)
-                    print(f"[ALERTA] DISPARO (audio) {puntuacion * 100:.0f}%, fotograma {numero}")
+            frame = interfaz.dibujar_disparo(frame, aviso, tirador, latido)
+            for puntuacion in disparos:
+                registro.registrar("disparo", tirador, cfg.ESTADO_DISPARO, fuente_texto, numero, frame=frame)
+                quien = f"posible tirador ID {tirador}" if tirador is not None else "tirador no identificado"
+                print(f"[ALERTA] DISPARO (audio) {puntuacion * 100:.0f}%, {quien}, fotograma {numero}")
 
             medidor.marcar()
             frame = interfaz.dibujar_panel(frame, medidor.fps, fps_ia, etiqueta_dispositivo,

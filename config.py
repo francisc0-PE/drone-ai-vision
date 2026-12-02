@@ -127,6 +127,7 @@ COLOR_ARMADO = ROJO
 COLOR_OBJ_ARMA_FUEGO = AMARILLO         # Caja del objeto: precaución hasta que la evidencia confirme
 COLOR_OBJ_ARMA_BLANCA = AMARILLO
 COLOR_DISPARO = ROJO                    # Borde y cartel del aviso de disparo
+FRECUENCIA_LATIDO = 1.5                 # Hz del borde y de la caja del tirador que laten durante el aviso
 OSCURECER_PANEL = 0.35                  # Brillo que conserva el video bajo el panel técnico
 
 # ------------------------------------------------------------------ Textos en pantalla
@@ -136,6 +137,8 @@ TEXTO_OBJ_ARMA_FUEGO = "[ ALERTA: ARMA DE FUEGO ]"
 TEXTO_OBJ_ARMA_BLANCA = "[ ALERTA: ARMA BLANCA ]"
 TEXTO_ALERTA_ARMA = "ALERTA: ARMA DETECTADA - REVISION HUMANA"
 TEXTO_DISPARO = "DISPARO DETECTADO (audio)"
+TEXTO_TIRADOR = "POSIBLE TIRADOR - REVISION HUMANA"  # Persona a la que se atribuye el disparo
+TEXTO_SIN_TIRADOR = "TIRADOR NO IDENTIFICADO"        # Nadie a la vista con señales de arma de fuego
 
 # Semáforo visual por estado de persona: color de caja/esqueleto y texto
 ESTADOS_VISUALES = {
