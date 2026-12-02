@@ -23,7 +23,7 @@
 
 ## 🇬🇧 English
 
-Edge-oriented surveillance prototype for low-cost drones. It reads a webcam, a network stream (RTSP) or a local video, runs **two YOLO models** (pose, then weapons inside each person's crop) in parallel to a steady 720p/30 FPS video, **listens for gunshots** with YAMNet, and flags weapons held by a person using spatial heuristics and accumulated evidence. It is tuned for an NVIDIA GPU (a gaming laptop with 8 GB is plenty: the demo uses about 350 MB of VRAM) and still runs on a plain CPU as a fallback. Every alert is meant for **human review**; the system does not profile people by clothing or appearance.
+Edge-oriented surveillance prototype for low-cost drones. It reads a webcam, a network stream (RTSP) or a local video, runs **two YOLO models** (pose, then weapons inside each person's crop) in parallel to a steady 720p/30 FPS video, **listens for gunshots** with YAMNet, and flags weapons held by a person using spatial heuristics and accumulated evidence. It is tuned for an NVIDIA GPU (a gaming laptop with 8 GB of VRAM is plenty: the demo uses about 350 MB of VRAM) and still runs on a plain CPU as a fallback. Every alert is meant for **human review**; the system does not profile people by clothing or appearance.
 
 📘 **Full technical guide (in Spanish): [docs/GUIA.md](docs/GUIA.md)** — installation, training, evaluation, alerts, licenses.
 
@@ -50,7 +50,7 @@ Edge-oriented surveillance prototype for low-cost drones. It reads a webcam, a n
 | Color | Meaning |
 |---|---|
 | 🟩 Green | Person without alerts (box, skeleton and joints share one color) |
-| 🟨 Yellow | Caution: evidence building up, a weapon seen but not yet confirmed, hands raised |
+| 🟨 Yellow | Caution: evidence building up, weapon boxes (the confirmation shows on the person holding it), hands raised |
 | 🟧 Orange | Bladed weapon confirmed |
 | 🟥 Red | Firearm confirmed, gunshot heard, possible shooter |
 
@@ -61,7 +61,7 @@ Technical data sits in white on a dark panel in the top-left corner: video FPS, 
 - 🤲 **Wrist-based ownership:** a weapon is assigned to a person only if one of their wrists (COCO keypoints 9 and 10) is within `DISTANCIA_MAX_MUNECA_ARMA` (a fraction of the person's height) of the weapon box. Overlapping person boxes during a struggle no longer decide ownership. **One weapon, one owner.**
 - ➕ **Fixed evidence increment:** each round of contact adds a fixed amount (`INCREMENTO_FIJO_ARMA_*`), independent of YOLO confidence, so a brief brush does not confirm a threat. Unconfirmed evidence decays over time (**selective amnesty**).
 - 🚦 **Escalation matrix:** **firearm** > **bladed weapon**. A confirmed state stays for that tracker ID until the operator dismisses it (`d` key).
-- 🌐 **Global alert:** because the tracker assigns new IDs after camera cuts or occlusion, a confirmed weapon turns on a **global alert**; a new ID seen holding a weapon inherits the red state visually. The alert switches off after `RONDAS_AMNISTIA_GLOBAL` rounds with no weapon in the scene.
+- 🌐 **Global alert:** because the tracker assigns new IDs after camera cuts or occlusion, a confirmed weapon turns on a **global alert**; a new ID seen holding a weapon inherits that weapon's alert color (red for a firearm, orange for a knife). The alert switches off after `RONDAS_AMNISTIA_GLOBAL` rounds with no weapon in the scene.
 
 ### ⚠️ Limitations
 
@@ -69,7 +69,7 @@ Technical data sits in white on a dark panel in the top-left corner: video FPS, 
 
 - **The weapon detector is not included: you train it** (see the guide). Without it, weapon detection is off and only pose runs.
 - Accuracy has only been measured on a small hand-labeled set (42 frames from local videos), never on real drone footage. Earlier public detectors failed on small weapons.
-- A person who briefly holds the weapon's position while the global alert is active is shown red until contact ends. Dismissal is per tracker ID, so a new ID for the same person can alert again.
+- A person who briefly holds the weapon's position while the global alert is active is shown in the weapon's alert color until contact ends. Dismissal is per tracker ID, so a new ID for the same person can alert again.
 - Wrist detection can fail when hands are hidden; the weapon then has no owner.
 - Measured on one desktop only (Ryzen 5 5600 + RTX 3060 12 GB). On the GPU: steady 30 FPS 720p video, AI at about 29 FPS, about 1.4 CPU cores and 350 MB of VRAM. CPU only: 30 FPS video with the AI at 12–20 FPS. The demo laptop has not been benchmarked yet. Boxes can trail a fast-moving person by about one frame on the GPU (two or three on the CPU).
 - The possible shooter is inferred from vision (who holds a firearm), not from where the sound came from: a single microphone cannot locate a gunshot.
@@ -121,7 +121,7 @@ AGPL-3.0 (required by Ultralytics) — see [LICENSE](LICENSE). Training data lic
 
 ## 🇪🇸 Español
 
-Prototipo de vigilancia orientado a edge computing para drones de bajo costo. Lee la webcam, un stream de red (RTSP) o un video local, ejecuta **dos modelos YOLO** (postura y, después, armamento dentro del recorte de cada persona) en paralelo a un video estable de 720p a 30 FPS, **escucha disparos** con YAMNet y señala armas sostenidas por una persona mediante heurísticas espaciales y acumulación de evidencia. Está afinado para una GPU NVIDIA (una laptop gamer de 8 GB sobra: la demo usa unos 350 MB de VRAM) y sigue funcionando con una CPU normal como respaldo. Toda alerta está pensada para **revisión humana**; el sistema no perfila a las personas por su ropa o apariencia.
+Prototipo de vigilancia orientado a edge computing para drones de bajo costo. Lee la webcam, un stream de red (RTSP) o un video local, ejecuta **dos modelos YOLO** (postura y, después, armamento dentro del recorte de cada persona) en paralelo a un video estable de 720p a 30 FPS, **escucha disparos** con YAMNet y señala armas sostenidas por una persona mediante heurísticas espaciales y acumulación de evidencia. Está afinado para una GPU NVIDIA (una laptop gamer con 8 GB de VRAM sobra: la demo usa unos 350 MB de VRAM) y sigue funcionando con una CPU normal como respaldo. Toda alerta está pensada para **revisión humana**; el sistema no perfila a las personas por su ropa o apariencia.
 
 📘 **Guía técnica completa: [docs/GUIA.md](docs/GUIA.md)** — instalación, entrenamiento, evaluación, alertas y licencias.
 
@@ -148,7 +148,7 @@ Prototipo de vigilancia orientado a edge computing para drones de bajo costo. Le
 | Color | Significado |
 |---|---|
 | 🟩 Verde | Persona sin alertas (caja, esqueleto y articulaciones del mismo color) |
-| 🟨 Amarillo | Precaución: evidencia en curso, arma vista aún sin confirmar, manos alzadas |
+| 🟨 Amarillo | Precaución: evidencia en curso, cajas de armas (la confirmación se ve en la persona que la sostiene), manos alzadas |
 | 🟧 Naranja | Arma blanca confirmada |
 | 🟥 Rojo | Arma de fuego confirmada, disparo oído, posible tirador |
 
@@ -159,7 +159,7 @@ Los datos técnicos van en blanco sobre un panel oscuro arriba a la izquierda: F
 - 🤲 **Asociación por Muñecas:** un arma se asigna a una persona solo si una de sus muñecas (keypoints COCO 9 y 10) está a menos de `DISTANCIA_MAX_MUNECA_ARMA` (fracción de la altura de la persona) de la caja del arma. El solape de cajas de personas en un forcejeo ya no decide la propiedad. **Un arma, un dueño.**
 - ➕ **Incremento fijo de evidencia:** cada ronda de contacto suma una cantidad fija (`INCREMENTO_FIJO_ARMA_*`), independiente de la confianza de YOLO, así un roce breve no confirma una amenaza. La evidencia no confirmada decae con el tiempo (**Amnistía Selectiva**).
 - 🚦 **Matriz de escalada:** **arma de fuego** > **arma blanca**. Un estado confirmado se mantiene para ese ID del tracker hasta que el operador lo descarta (tecla `d`).
-- 🌐 **Alerta global:** como el tracker asigna IDs nuevos tras cortes de cámara u oclusiones, un arma confirmada activa una **alerta global**; un ID nuevo visto sosteniendo un arma hereda visualmente el estado rojo. La alerta se apaga tras `RONDAS_AMNISTIA_GLOBAL` rondas sin armas en escena.
+- 🌐 **Alerta global:** como el tracker asigna IDs nuevos tras cortes de cámara u oclusiones, un arma confirmada activa una **alerta global**; un ID nuevo visto sosteniendo un arma hereda el color de alerta de esa arma (rojo si es de fuego, naranja si es blanca). La alerta se apaga tras `RONDAS_AMNISTIA_GLOBAL` rondas sin armas en escena.
 
 ### ⚠️ Limitaciones
 
@@ -167,7 +167,7 @@ Los datos técnicos van en blanco sobre un panel oscuro arriba a la izquierda: F
 
 - **El detector de armas no se incluye: lo entrenas tú** (ver la guía). Sin él, la detección de armas queda desactivada y solo funciona la postura.
 - La precisión solo se ha medido en un conjunto pequeño etiquetado a mano (42 fotogramas de videos locales), nunca con video real de un dron. Los detectores públicos anteriores fallaban con armas pequeñas.
-- Una persona cuyas muñecas queden junto al arma mientras la alerta global está activa se muestra en rojo hasta que cese el contacto. El descarte es por ID del tracker: un ID nuevo para la misma persona puede volver a alertar.
+- Una persona cuyas muñecas queden junto al arma mientras la alerta global está activa se muestra con el color de alerta del arma hasta que cese el contacto. El descarte es por ID del tracker: un ID nuevo para la misma persona puede volver a alertar.
 - La detección de muñecas puede fallar con las manos ocultas; entonces el arma queda sin dueño.
 - Medido solo en un equipo de escritorio (Ryzen 5 5600 + RTX 3060 de 12 GB). En GPU: video estable de 720p a 30 FPS, IA a unos 29 FPS, ~1,4 núcleos de CPU y ~350 MB de VRAM. Solo con CPU: video a 30 FPS con la IA a 12–20 FPS. Aún no se ha medido en la laptop de la demo. Las cajas pueden ir un fotograma por detrás de alguien que se mueve rápido en GPU (dos o tres en CPU).
 - El posible tirador sale de la visión (quién sostiene un arma de fuego), no de dónde vino el sonido: con un solo micrófono no se puede ubicar un disparo.
@@ -219,7 +219,7 @@ AGPL-3.0 (requerida por Ultralytics) — ver [LICENSE](LICENSE). Las licencias d
 
 ## 🇫🇷 Français
 
-Prototype de surveillance orienté edge computing pour drones à bas coût. Il lit la webcam, un flux réseau (RTSP) ou une vidéo locale, exécute **deux modèles YOLO** (pose, puis armes à l'intérieur du recadrage de chaque personne) en parallèle d'une vidéo stable en 720p à 30 FPS, **écoute les coups de feu** avec YAMNet et signale les armes tenues par une personne grâce à des heuristiques spatiales et à l'accumulation de preuves. Il est optimisé pour un GPU NVIDIA (un portable gamer de 8 Go suffit largement : la démo utilise environ 350 Mo de VRAM) et fonctionne toujours sur un simple CPU en secours. Chaque alerte est destinée à une **vérification humaine** ; le système ne profile pas les personnes selon leurs vêtements ou leur apparence.
+Prototype de surveillance orienté edge computing pour drones à bas coût. Il lit la webcam, un flux réseau (RTSP) ou une vidéo locale, exécute **deux modèles YOLO** (pose, puis armes à l'intérieur du recadrage de chaque personne) en parallèle d'une vidéo stable en 720p à 30 FPS, **écoute les coups de feu** avec YAMNet et signale les armes tenues par une personne grâce à des heuristiques spatiales et à l'accumulation de preuves. Il est optimisé pour un GPU NVIDIA (un portable gamer avec 8 Go de VRAM suffit largement : la démo utilise environ 350 Mo de VRAM) et fonctionne toujours sur un simple CPU en secours. Chaque alerte est destinée à une **vérification humaine** ; le système ne profile pas les personnes selon leurs vêtements ou leur apparence.
 
 📘 **Guide technique complet (en espagnol) : [docs/GUIA.md](docs/GUIA.md)** — installation, entraînement, évaluation, alertes et licences.
 
@@ -246,7 +246,7 @@ Prototype de surveillance orienté edge computing pour drones à bas coût. Il l
 | Couleur | Signification |
 |---|---|
 | 🟩 Vert | Personne sans alerte (boîte, squelette et articulations de la même couleur) |
-| 🟨 Jaune | Prudence : preuves en cours, arme vue mais pas encore confirmée, mains levées |
+| 🟨 Jaune | Prudence : preuves en cours, boîtes d'armes (la confirmation s'affiche sur la personne qui la tient), mains levées |
 | 🟧 Orange | Arme blanche confirmée |
 | 🟥 Rouge | Arme à feu confirmée, coup de feu entendu, tireur possible |
 
@@ -257,7 +257,7 @@ Les données techniques s'affichent en blanc sur un panneau sombre en haut à ga
 - 🤲 **Propriété par les poignets :** une arme n'est attribuée à une personne que si l'un de ses poignets (points clés COCO 9 et 10) se trouve à moins de `DISTANCIA_MAX_MUNECA_ARMA` (fraction de la taille de la personne) de la boîte de l'arme. Le chevauchement des boîtes lors d'une bousculade ne décide plus de la propriété. **Une arme, un seul propriétaire.**
 - ➕ **Incrément de preuve fixe :** chaque tour de contact ajoute une valeur fixe (`INCREMENTO_FIJO_ARMA_*`), indépendante de la confiance de YOLO ; un simple frôlement ne confirme donc pas une menace. Les preuves non confirmées s'estompent avec le temps (**amnistie sélective**).
 - 🚦 **Matrice d'escalade :** **arme à feu** > **arme blanche**. Un état confirmé reste associé à cet ID du tracker jusqu'à ce que l'opérateur le rejette (touche `d`).
-- 🌐 **Alerte globale :** le tracker attribuant de nouveaux ID après une coupure de caméra ou une occlusion, une arme confirmée active une **alerte globale** ; un nouvel ID vu tenant une arme hérite visuellement de l'état rouge. L'alerte s'éteint après `RONDAS_AMNISTIA_GLOBAL` tours sans arme dans la scène.
+- 🌐 **Alerte globale :** le tracker attribuant de nouveaux ID après une coupure de caméra ou une occlusion, une arme confirmée active une **alerte globale** ; un nouvel ID vu tenant une arme hérite de la couleur d'alerte de cette arme (rouge pour une arme à feu, orange pour une arme blanche). L'alerte s'éteint après `RONDAS_AMNISTIA_GLOBAL` tours sans arme dans la scène.
 
 ### ⚠️ Limites connues
 
@@ -265,7 +265,7 @@ Les données techniques s'affichent en blanc sur un panneau sombre en haut à ga
 
 - **Le détecteur d'armes n'est pas fourni : vous l'entraînez** (voir le guide). Sans lui, la détection d'armes est désactivée et seule la pose fonctionne.
 - La précision n'a été mesurée que sur un petit jeu étiqueté à la main (42 images de vidéos locales), jamais sur de vraies images de drone. Les détecteurs publics testés auparavant échouaient sur les petites armes.
-- Une personne dont les poignets se trouvent près de l'arme pendant l'alerte globale s'affiche en rouge jusqu'à la fin du contact. Le rejet se fait par ID du tracker : un nouvel ID pour la même personne peut déclencher une nouvelle alerte.
+- Une personne dont les poignets se trouvent près de l'arme pendant l'alerte globale s'affiche dans la couleur d'alerte de l'arme jusqu'à la fin du contact. Le rejet se fait par ID du tracker : un nouvel ID pour la même personne peut déclencher une nouvelle alerte.
 - La détection des poignets peut échouer si les mains sont cachées ; l'arme n'a alors pas de propriétaire.
 - Mesuré sur un seul ordinateur de bureau (Ryzen 5 5600 + RTX 3060 12 Go). Sur GPU : vidéo 720p stable à 30 FPS, IA à environ 29 FPS, environ 1,4 cœur de CPU et 350 Mo de VRAM. CPU seul : vidéo à 30 FPS avec l'IA à 12–20 FPS. Le portable de la démo n'a pas encore été mesuré. Les boîtes peuvent avoir environ une image de retard sur une personne qui bouge vite sur GPU (deux ou trois sur CPU).
 - Le tireur possible est déduit de la vision (qui tient une arme à feu), pas de l'origine du son : un seul microphone ne peut pas localiser un coup de feu.
@@ -344,7 +344,7 @@ AGPL-3.0 (exigée par Ultralytics) — voir [LICENSE](LICENSE). Les licences des
 | 颜色 | 含义 |
 |---|---|
 | 🟩 绿色 | 无警报的人员（边框、骨架和关节使用同一颜色） |
-| 🟨 黄色 | 注意：证据累积中、看到武器但尚未确认、举手 |
+| 🟨 黄色 | 注意：证据累积中、武器框（确认结果显示在持有者身上）、举手 |
 | 🟧 橙色 | 已确认刀具 |
 | 🟥 红色 | 已确认枪械、听到枪声、可能的开枪者 |
 
@@ -355,7 +355,7 @@ AGPL-3.0 (exigée par Ultralytics) — voir [LICENSE](LICENSE). Les licences des
 - 🤲 **基于手腕的归属：** 只有当某人的手腕（COCO 关键点 9 和 10）与武器框的距离小于 `DISTANCIA_MAX_MUNECA_ARMA`（相对于该人身高的比例）时，武器才归属于这个人。扭打时人物框的重叠不再决定归属。**一把武器只有一个持有者。**
 - ➕ **固定证据增量：** 每一轮接触累加固定数值（`INCREMENTO_FIJO_ARMA_*`），与 YOLO 置信度无关，因此短暂擦碰不会确认威胁。未确认的证据会随时间衰减（**选择性赦免**）。
 - 🚦 **升级矩阵：** **枪械** > **刀具**。已确认的状态会一直保留给该跟踪器 ID，直到操作员解除（按 `d` 键）。
-- 🌐 **全局警报：** 镜头切换或遮挡后跟踪器会分配新 ID，因此一旦确认武器就会开启**全局警报**；持有武器的新 ID 会在显示上继承红色状态。场景中连续 `RONDAS_AMNISTIA_GLOBAL` 轮没有武器时警报关闭。
+- 🌐 **全局警报：** 镜头切换或遮挡后跟踪器会分配新 ID，因此一旦确认武器就会开启**全局警报**；持有武器的新 ID 会在显示上继承该武器的警报颜色（枪械为红色，刀具为橙色）。场景中连续 `RONDAS_AMNISTIA_GLOBAL` 轮没有武器时警报关闭。
 
 ### ⚠️ 已知限制
 
@@ -363,7 +363,7 @@ AGPL-3.0 (exigée par Ultralytics) — voir [LICENSE](LICENSE). Les licences des
 
 - **武器检测器不包含在仓库中，需要自行训练**（见指南）。没有它时，武器检测关闭，仅运行姿态检测。
 - 准确率只在一个手工标注的小数据集（来自本地视频的 42 帧）上测量过，从未使用真实无人机画面。此前测试的公开检测器无法识别小型武器。
-- 全局警报开启期间，手腕靠近武器的人会显示为红色，直到接触结束。解除按跟踪器 ID 进行，同一个人获得新 ID 后可能再次报警。
+- 全局警报开启期间，手腕靠近武器的人会以该武器的警报颜色显示，直到接触结束。解除按跟踪器 ID 进行，同一个人获得新 ID 后可能再次报警。
 - 手部被遮挡时手腕检测可能失败，此时武器没有持有者。
 - 仅在一台台式机（Ryzen 5 5600 + RTX 3060 12 GB）上测量。GPU 上：720p 视频稳定在 30 FPS，AI 约 29 FPS，约占 1.4 个 CPU 核心和 350 MB 显存。仅用 CPU：视频 30 FPS，AI 为 12–20 FPS。尚未在演示用笔记本上测量。人员快速移动时，GPU 上边框约落后一帧（CPU 上两到三帧）。
 - 可能的开枪者由视觉推断（谁持有枪械），而非声音来源：单个麦克风无法定位枪声。

@@ -44,7 +44,8 @@ class MemoriaAmenazas:
         corte de cámara) hereda el estado de su arma. No se guarda: es solo presentación.
         """
         propio = self._estados.get(id_persona)
-        if self._alerta_global and id_persona in self._portando:
+        if (self._alerta_global and id_persona in self._portando
+                and id_persona not in self._descartadas):  # Un descarte se respeta toda la sesión
             estado_arma, ronda = self._portando[id_persona]
             if (self._ronda - ronda <= 1
                     and self._prioridad(estado_arma) > self._prioridad(propio)):
@@ -68,18 +69,17 @@ class MemoriaAmenazas:
         """De las personas a la vista (ids), la de más señales de arma de fuego, o None si nadie tiene.
 
         Señal: estado ARMA_FUEGO confirmado > la sostiene ahora (asociación por muñecas) > evidencia
-        acumulada; a igualdad, más evidencia. Solo es presentación: un disparo no cambia estados.
+        acumulada, y cada criterio desempata al anterior: entre dos confirmadas gana la que tiene el
+        arma en la mano. Solo es presentación: un disparo no cambia estados.
         """
         fuego = cfg.ESTADO_ARMA_FUEGO
         senales = {}
         for id_persona in ids:
+            confirmada = self._estados.get(id_persona) == fuego
+            sosteniendo = self._portando.get(id_persona, (None,))[0] == fuego
             evidencia = self._evidencia[fuego].get(id_persona, 0.0)
-            if self._estados.get(id_persona) == fuego:
-                senales[id_persona] = (3, evidencia)
-            elif self._portando.get(id_persona, (None,))[0] == fuego:
-                senales[id_persona] = (2, evidencia)
-            elif evidencia > 0:
-                senales[id_persona] = (1, evidencia)
+            if confirmada or sosteniendo or evidencia > 0:
+                senales[id_persona] = (confirmada, sosteniendo, evidencia)
         return max(senales, key=senales.get) if senales else None
 
     # -------------------------------------------------------------- Ciclo de rondas
@@ -119,10 +119,12 @@ class MemoriaAmenazas:
         El incremento no usa la confianza de YOLO y se aplica como máximo una vez por persona,
         arma y ronda: detecciones duplicadas no aceleran la confirmación.
         """
+        # Quién sostiene un arma se anota siempre: así un disparo señala al posible tirador aunque su
+        # alerta se haya descartado ('d'); el descarte solo corta la evidencia y la escalada
+        self._portando[id_persona] = (estado_objetivo, self._ronda)
         if id_persona in self._descartadas:
             return
         umbral, incremento = cfg.PARAMETROS_ESTADO[estado_objetivo]
-        self._portando[id_persona] = (estado_objetivo, self._ronda)
         vistas = self._ultima_evidencia[estado_objetivo]
         acumulador = self._evidencia[estado_objetivo]
         if vistas.get(id_persona) == self._ronda and id_persona in acumulador:

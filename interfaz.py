@@ -134,6 +134,7 @@ def dibujar_panel(frame, fps_video: float, fps_ia: float, dispositivo: str, nive
     zona[:] = cv2.convertScaleAbs(zona, alpha=cfg.OSCURECER_PANEL)
     cv2.putText(frame, texto, (10, 26), FUENTE, 0.6, cfg.BLANCO, 2, cv2.LINE_AA)
     if nivel is not None:
+        nivel = nivel if math.isfinite(nivel) else 0.0  # Un audio corrupto (NaN) no debe tumbar la demo
         x, y, largo = 70, 42, 200
         color = cfg.ROJO if nivel >= cfg.UMBRAL_DISPARO else cfg.BLANCO
         cv2.putText(frame, "OIDO", (10, 56), FUENTE, 0.55, cfg.BLANCO, 1, cv2.LINE_AA)

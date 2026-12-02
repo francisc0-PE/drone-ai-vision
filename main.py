@@ -246,7 +246,9 @@ def main(argv=None) -> int:
     args = leer_argumentos(argv)
     preparar_carpetas()
     print(f"[INFO] Dispositivo: {describir_dispositivo(args.device)}")
-    if not cfg.HAY_CUDA:  # Típico: PyTorch instalado sin CUDA en el equipo de la demo
+    # Típico: PyTorch instalado sin CUDA en el equipo de la demo. Con --device 0 y sin CUDA no se avisa
+    # aquí: la IA no correrá en CPU, Ultralytics se detiene con su propio error
+    if args.device == "cpu" and not cfg.HAY_CUDA:
         linea = "[AVISO] " + "=" * 72
         print(f"{linea}\n[AVISO] No hay GPU CUDA: la IA corre en CPU, mucho más lenta.\n"
               "[AVISO] Si el equipo tiene una GPU NVIDIA, instala PyTorch con CUDA (ver requirements.txt).\n"

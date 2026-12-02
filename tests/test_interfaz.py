@@ -62,6 +62,7 @@ def probar_panel():
     assert hay_color(frame[:80, :500], cfg.ROJO)      # Sobre el umbral, en rojo
     assert (frame[200:] == 200).all()                 # El resto del video queda intacto
     interfaz.dibujar_panel(np.zeros((40, 64, 3), np.uint8), 30.0, 29.0, "CPU")  # Chico y sin oído
+    interfaz.dibujar_panel(frame, 30.0, 29.0, "GPU", nivel=float("nan"))  # Audio corrupto: no cae
 
 
 def probar_rotulo_dentro():

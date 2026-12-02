@@ -68,6 +68,31 @@ def probar_tirador():
     assert memoria.estado_de(4) == fuego and memoria.probable_tirador([3, 4]) == 4  # Confirmada gana
 
 
+def probar_tirador_entre_confirmadas():
+    memoria, fuego = MemoriaAmenazas(), cfg.ESTADO_ARMA_FUEGO
+    for _ in range(8):  # A (7): confirmada con más evidencia, pero soltó el arma
+        memoria.avanzar_ronda()
+        memoria.registrar_arma(7, fuego)
+    for _ in range(6):  # B (8): confirmada y con el arma en la mano ahora
+        memoria.avanzar_ronda()
+        memoria.registrar_arma(8, fuego)
+    assert memoria.probable_tirador([7, 8]) == 8 and memoria.probable_tirador([8, 7]) == 8
+
+
+def probar_tirador_tras_descarte():
+    memoria, fuego = MemoriaAmenazas(), cfg.ESTADO_ARMA_FUEGO
+    for _ in range(6):
+        memoria.avanzar_ronda()
+        memoria.registrar_arma(4, fuego)
+    memoria.descartar()                      # 'd' tras el primer disparo
+    for _ in range(6):                       # Otra persona confirmada: vuelve la alerta global
+        memoria.avanzar_ronda()
+        memoria.registrar_arma(6, fuego)
+    memoria.registrar_arma(4, fuego)         # La 4 sigue con el arma en la mano
+    assert memoria.probable_tirador([4]) == 4  # Un segundo disparo la vuelve a señalar
+    assert memoria.estado_de(4) is None        # Pero su descarte se respeta: no vuelve a rojo
+
+
 def probar_registro():
     if os.name == "nt":
         # El directorio de prueba debe heredar los permisos del entorno aislado de Windows.
@@ -103,5 +128,7 @@ def probar_registro():
 if __name__ == "__main__":
     probar_memoria()
     probar_tirador()
+    probar_tirador_entre_confirmadas()
+    probar_tirador_tras_descarte()
     probar_registro()
     print("Pruebas de alertas OK")

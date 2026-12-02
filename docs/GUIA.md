@@ -6,7 +6,7 @@ Todo lo de esta guía se comprobó en Windows 11 con Python 3.13, una RTX 3060 (
 ## 1. Instalación
 
 Requisitos: **Python 3.12 o superior** (numpy 2.5 no se instala en versiones anteriores). La demo está
-pensada para una GPU NVIDIA (una laptop gamer de 8 GB sobra); en CPU también funciona, con la IA más lenta.
+pensada para una GPU NVIDIA (una laptop gamer con 8 GB de VRAM sobra); en CPU también funciona, con la IA más lenta.
 
 ```powershell
 python -m venv venv
@@ -146,7 +146,8 @@ python main.py --video videos\armas\robo.mp4 --device cpu  # forzando CPU
   IA a unos 29 FPS, ~1,4 núcleos de CPU y ~350 MB de VRAM; solo con CPU (Ryzen 5 5600), IA entre 12 y 20 FPS. Las
   cajas van un fotograma por detrás de alguien que se mueve rápido en GPU (dos o tres en CPU).
 - **Colores por gravedad**, iguales en toda la pantalla: verde normal (caja, esqueleto y articulaciones del mismo
-  color), amarillo precaución (evidencia en curso, arma vista sin confirmar, manos alzadas), naranja arma blanca
+  color), amarillo precaución (evidencia en curso, cajas de armas —la confirmación se ve en la persona que la
+  sostiene—, manos alzadas), naranja arma blanca
   confirmada y rojo arma de fuego confirmada o disparo. Se cambian en `config.py` (`VERDE`, `AMARILLO`, `NARANJA`,
   `ROJO`). Los textos en pantalla van sin tildes: las fuentes de OpenCV no las dibujan.
 - Los videos de más de 720p se reducen a 720p, como la cámara del dron. Un archivo nunca va en cámara lenta: si el
@@ -173,8 +174,8 @@ python main.py --video videos\armas\robo.mp4 --device cpu  # forzando CPU
 
 Es YAMNet de Google portado a PyTorch (sin TensorFlow) y **especializado** en cuatro clases de AudioSet: *Gunshot,
 gunfire*, *Machine gun*, *Fusillade* y *Artillery fire*. No está destilado: eso queda como siguiente paso, porque
-necesita grabaciones de disparos con licencia comercial y ruido de las hélices del dron. Corre en CPU con un solo hilo
-incluso cuando la IA va en GPU: unos 8 ms cada 0,25 s (0,04 núcleos).
+necesita grabaciones de disparos con licencia comercial y ruido de las hélices del dron. Siempre corre en CPU; con la IA en
+GPU usa un solo hilo: unos 8 ms cada 0,25 s (0,04 núcleos).
 
 Para calibrar el umbral con un video nuevo:
 
