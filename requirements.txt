@@ -1,9 +1,18 @@
-# Versiones con las que se desarrolló el proyecto.
-# Se necesita Ultralytics >= 8.4 (usa el argumento `quantize`, que sustituye a `half`).
+# Versiones con las que se desarrolló y probó el proyecto.
+# Requiere Python >= 3.12 (numpy 2.5 no se instala en versiones anteriores). Probado con 3.13.
+# Ultralytics >= 8.4 (usa el argumento `quantize`, que sustituye a `half`).
 ultralytics==8.4.198
-opencv-python==5.0.0.93
-numpy==2.5.3
+opencv-python==5.0.0.93   # En equipos SIN pantalla puede usarse opencv-python-headless con --sin-ventana
+numpy==2.5.4
+lap==0.5.13               # Lo necesita el tracker; Ultralytics intentaría instalarlo en el primer uso
+sounddevice==0.5.6        # Sonido de la demo y micrófono del oído (incluye PortAudio en Windows y macOS)
+pyfive==0.4.0             # Lee los pesos de YAMNet (HDF5) en Python puro. No usar h5py ni pyfive>=0.5:
+                          # traen DLL (h5py, numcodecs) que Smart App Control de Windows bloquea
 
-# PyTorch con CUDA NO se fija aquí: instálalo antes según tu GPU/driver.
-# Ejemplo (CUDA 12.1):
-#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
+# ffmpeg (un programa, no un paquete de pip) debe estar en el PATH para el oído: winget install Gyan.FFmpeg
+
+# PyTorch NO se fija aquí porque depende de tu GPU/driver: instálalo ANTES que lo anterior.
+# Versión probada (CUDA 12.4):
+#   pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cu124
+# Solo CPU (más lento, útil para probar):
+#   pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
